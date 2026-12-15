@@ -1,0 +1,16 @@
+# DONE — qwenban
+
+Evidence: every ground-truth check run ONCE on 2026-12-15 against HEAD 7f1269c with a fresh `go build -o qwenban .` at the repo root (stray binary rebuilt before checks, per LESSONS). Each command and its key real output:
+
+- `./verify.sh` → `verify: OK` (gofmt empty, vet, build, `go test ./...` ok), rc 0.
+- `sh checks/m1.sh` → `M1 OK` (the script's pass marker, printed only after all fail guards), rc 0 — `--version` prints `qwenban 0.1.0`; `--level 0`, `--level 101`, `--bogus` each one error line, rc 1, no panic.
+- `sh checks/m2.sh` → `M2 OK`, rc 0 — headless u-push board cmp-equal to the expected board derived from the freshly fetched pinned puzzle 0; `--moves d` into the wall leaves the board unchanged; `--moves x` one error line, rc 1.
+- `sh checks/m3.sh` → `M3 OK`, rc 0 — pinned 000.txt (commit 78011d8) downloaded fresh; all 100 embedded levels equal puzzles 0–99 row for row (TestLevelsMatchPinnedFile vs $QWENBAN_LEVELS_FILE).
+- `sh checks/m4.sh` → `M4 OK`, rc 0 — list header `Levels 1-100`, Down/Up move the marker, Enter shows exact `Level 1/100  moves 0  pushes 0` and all 10 board rows equal to pinned puzzle 0; `q` exits 0, terminal restored.
+- `sh checks/m5.sh` → `play: 17 steps passed` / `M5 OK`, rc 0 — push/walk/blocked-move counters exact (`moves 1 pushes 1`, blocked key counts nothing).
+- `sh checks/m6.sh` → `play: 20 steps passed` / `M6 OK`, rc 0 — `u`/`r` work incl. after solved; recorded 23-move level-1 solution (WASD twin) solved in the TUI.
+- `sh checks/m7.sh` → `play: 9 steps passed` / `M7 OK`, rc 0 — exact `Solved in 23 moves, 15 pushes. Enter: next level`; Enter starts `Level 2/100  moves 0  pushes 0`.
+- `sh checks/m8.sh` → `play: 4 steps passed` / `M8 OK`, rc 0 — `--level 42` opens level 42 directly; a resize redraws the board in place.
+- `sh checks/m9.sh` → `M9 OK`, rc 0 — CI green on the branch (`gh run list`), README/levels/000.txt/levels/LICENSE (Apache-2.0)/CHANGELOG `## 0.1.0` present, `--version` = 0.1.0.
+
+GOAL.md success criteria, all met by the runs above: (1) level 1 played from the list to solved with undo and matching counters — M4–M7 plus multiple blind QA plays in NOTES.md; (2) every level is the Boxoban puzzle it claims — M3's fresh-download row-for-row diff; (3) headless mode with `solved`/`not solved` last line — M2; (4) quit leaves the terminal as it was and resize redraws — M4/M8. Done-means command side (CI, README, licence, version) — M9. The v0.1.0 tag and its GitHub Release are a human's merge push (OpenLoop tags the merge); release.yml and the CHANGELOG 0.1.0 section are ready for it.
