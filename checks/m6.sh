@@ -5,7 +5,11 @@
 # (lowercase l u r d letters; derived when M6/M7 land); empty = fail.
 set -eu
 cd "$(dirname "$0")/.."
-SOLUTION=""   # record here, e.g. SOLUTION="uluurd"
+# WASD letters (w up, a left, s down, d right): the lurld twin
+# "uuuudddruuuurdrulullldr" (23 moves, 15 pushes, BFS over the pinned puzzle 0
+# rows, headless-confirmed) typed as WASD because in the TUI u/r are
+# undo/restart and d is right, so lurld cannot be typed here.
+SOLUTION="wwwwsssdwwwwdsdwawaaasd"
 TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
 
 [ -n "$SOLUTION" ] || { echo "M6 FAIL: level-1 solution not recorded yet"; exit 1; }
