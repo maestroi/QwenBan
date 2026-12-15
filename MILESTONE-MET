@@ -1,6 +1,6 @@
-$ sh checks/m6.sh
-play: 20 steps passed
-M6 OK
-exit=0
-$ ./verify.sh
-verify: OK
+M7 — Solve flow: check `sh checks/m7.sh` passes. Real output:
+  $ sh checks/m7.sh
+  play: 9 steps passed
+  M7 OK
+Status line is the exact GOAL.md string "Solved in 23 moves, 15 pushes. Enter: next level";
+Enter starts level 2 (Level 2/100  moves 0  pushes 0); after level 100 Enter returns to the list (unit-tested via nextLevelAfterSolved/playEnterTarget). ./verify.sh → verify: OK; m1–m6 all OK.

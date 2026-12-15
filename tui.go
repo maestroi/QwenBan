@@ -63,7 +63,7 @@ func playFrame(g *Game) []string {
 	f = append(f, rows...)
 	f = append(f, "")
 	if g.Solved() {
-		f = append(f, fmt.Sprintf("Solved in %d moves, %d pushes.", g.Moves, g.Pushes))
+		f = append(f, fmt.Sprintf("Solved in %d moves, %d pushes. Enter: next level", g.Moves, g.Pushes))
 	} else {
 		f = append(f, fmt.Sprintf("Level %d/100  moves %d  pushes %d", g.Level, g.Moves, g.Pushes))
 	}
@@ -111,6 +111,29 @@ func parseKey(b []byte) (int, int) {
 		return actBack, 1
 	}
 	return actNone, 1
+}
+
+// nextLevelAfterSolved returns a fresh game for the level after level, or nil
+// after level 100 (Enter then returns to the list, per GOAL.md).
+func nextLevelAfterSolved(level int) *Game {
+	if level >= 100 {
+		return nil
+	}
+	next, err := NewGame(level + 1)
+	if err != nil {
+		return nil
+	}
+	return next
+}
+
+// playEnterTarget returns the game Enter switches to in play mode: the next
+// level when the level is solved (nil after level 100 = back to the list), or
+// g itself when unsolved — "Enter: next level" is the hint on the solved line.
+func playEnterTarget(g *Game) *Game {
+	if !g.Solved() {
+		return g
+	}
+	return nextLevelAfterSolved(g.Level)
 }
 
 // playDir maps a parsed action to a board direction; ok is false for actions
@@ -209,6 +232,8 @@ func RunTUI(startLevel int) error {
 			switch act {
 			case actQuit:
 				return nil
+			case actOpen:
+				game = playEnterTarget(game) // solved: next level (nil = list)
 			case actBack:
 				game = nil // Esc returns to the level list
 			case actUndo:

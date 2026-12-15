@@ -63,7 +63,9 @@ func playedGame(t *testing.T) *Game {
 func TestM6SolvedStatus(t *testing.T) {
 	g := playedGame(t)
 	f := playFrame(g)
-	want := "Solved in 23 moves, 15 pushes."
+	// Re-recorded for M7: GOAL.md's solved line is "Solved in M moves, P
+	// pushes. Enter: next level" (M6 pinned the counters-only form).
+	want := "Solved in 23 moves, 15 pushes. Enter: next level"
 	if got := f[len(f)-1]; got != want {
 		t.Errorf("solved status = %q, want %q", got, want)
 	}
