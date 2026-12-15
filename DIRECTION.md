@@ -1,10 +1,10 @@
 # DIRECTION — qwenban
 
-**Focus:** M4 — tui.go: the alternate-screen level list 1–100 (default colors), Up/Down and W/S move the selection, Enter opens the level, q/Esc restores the terminal exactly; main.go's non-headless path is still a stub ("level playback is not implemented yet", main.go:41). Proven by `sh checks/m4.sh` exiting 0 (fails today: no TUI exists).
+**Focus:** M6 — undo and restart in the TUI: `u` undoes the last move (pushed box comes back), repeatable to the start; `r` resets; both keep working after the solved line; derive the level-1 solution and record it in checks/m6.sh (`SOLUTION=...`) as part of the item (m6.sh fails today with "M6 FAIL: level-1 solution not recorded yet"). Proven by `sh checks/m6.sh` exiting 0.
 
-**Parked:** M6/M7 solution derivation, M8, M9 and release packaging, and the [ux] plays — the product is not yet usable by a person until M5 (MVP) lands, so no frontend work may start before M4 and no packaging before M5; do not touch CI or the workflow (green since 15:51).
+**Parked:** M7/M8/M9 and release packaging until M6 lands (M7 reuses M6's recorded solution per the standing ruling); do not touch CI or the workflow (green; never weaken or skip its headless step). The three `[ux]` plays are human plays with no command check — they do not gate M6 and must not be turned into fix items.
 
-**Watch:** The stale-red CI pattern is resolved (green on the pushed branch, regression item closed) — do not re-litigate it; any future red is a fresh defect against pushed HEAD. The pattern that remains is frontend-only: headless play, level data and CI are all green while the intended frontend is a stub, so every remaining acceptance weight is M4–M8. Note m4.sh's bar is thin (`expect ##########`); recorded weak in CHECKS.md.
+**Watch:** M1–M5 all green and QA-verified; no repeat-failure pattern to attack. The 9 hand `openloop play` calls in 4 sessions were QA driving the TUI — sessions should use the existing checks/m*.sh scripts and `openloop play` itself, not new tools (no tools/ item). The real M6/M7 risk is deriving a level-1 solution from puzzle 0 of the pinned file (no published solution string exists in the repo): derive it from the Sokoban rules on the reference rows, never from the program's own output.
 
 **Rulings:**
 - Pinned Boxoban 000.txt (commit 78011d8) verified fetchable and its puzzle 0 matches ACCEPTANCE.md's recorded rows (1000 puzzles); M3's reference data is trustworthy.
@@ -12,6 +12,6 @@
 - M3's `TestLevelsMatchPinnedFile` must pass with `QWENBAN_LEVELS_FILE` unset (CI runs `go test ./...`) — default to the embedded `levels/000.txt`; m3.sh overrides with a fresh download. "Never skip" binds m3.sh runs only.
 - M6 records the level-1 solution in `checks/m6.sh`; M7 reuses it if M6 landed first — solution derivation is not a separate item.
 - CI is green on the pushed branch (`openloop ci` exit 0 at 15:51, regression item closed and archived): the old stale-red ruling no longer applies; never weaken or skip the workflow's headless step.
-- All ground-truth checks pass today (`./verify.sh`, `sh checks/m2.sh`, `sh checks/m3.sh` → OK, exit 0), so PLAN.md is unchanged this run; next work is M4, then M5 (MVP).
-- No separate increment to strengthen m4.sh: its weakness is already recorded in CHECKS.md, the MVP check m5.sh asserts exact counters, and three unchecked [ux] items bar new fix-type items; the M4 session tightens m4.sh's assertions as part of its tui.go work.
-- Dropped prior rulings as no longer applying: the stale-red CI diagnosis (resolved, CI green) and the meta record of earlier drops (history only).
+- All ground-truth checks pass again at this review (`./verify.sh`, `sh checks/m2.sh`–`m5.sh` OK; `openloop ci` exit 0), and m6 fails only on the unrecorded solution M6 itself records — so PLAN.md is unchanged; next work is M6, then M7 (MVP M5 is done).
+- `openloop ci` prints "ci: green (no CI to judge)" with a push WARN: the sandbox cannot push to origin (access rights) — pushes are the loop's job, never a session's; do not treat the WARN as a defect.
+- Dropped prior rulings as no longer applying: the "all checks pass, next work is M4 then M5" note (M4/M5 landed and are green) and the m4.sh-strengthening ruling (m4.sh was tightened 2026-12-15; no open weakness).
