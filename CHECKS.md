@@ -1,7 +1,7 @@
 # CHECKS — qwenban 0.2.0
 
-Ground-truth checks that pass right now (2026-12-15, 3rd lead run: M1–M6 all green;
-m7–m10 red on unimplemented features and not listed). Exit 0 = pass.
+Ground-truth checks that pass right now (2026-12-15, 4th lead run: M1–M7 all green on
+one run each; m8–m10 red on unimplemented features and not listed). Exit 0 = pass.
 
 - **verify-gate** (M1): `sh verify.sh` — prints `verify: OK`; now the real gate
   (gofmt, go vet, build-to-temp, go test ./...) since the Go sources are on this branch.
