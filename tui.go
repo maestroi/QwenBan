@@ -23,6 +23,7 @@ const (
 	actBack
 	actUndo
 	actRestart
+	actHint
 )
 
 const listRowsMax = 30 // most level rows shown at once
@@ -80,18 +81,48 @@ const playKeyLegend = "arrows/WASD move  u undo  r restart  Esc list  q quit"
 
 // playFrame renders the board, status line and GOAL's key legend. Pure so
 // tests can pin it.
-func playFrame(g *Game) []string {
+// hintState is the h-hint the play screen shows: the box to push next (row/col
+// from 1) with its direction, or dead when the position cannot be solved any
+// more. nil = no hint shown.
+type hintState struct {
+	row, col int
+	dir      Direction
+	dead     bool
+}
+
+// playFrameFor renders the board (marking the hinted box `X`), the status line
+// and GOAL's key legend; with a hint the status names the push, or the dead
+// message when the position cannot be solved any more.
+func playFrameFor(g *Game, h *hintState) []string {
 	rows := g.Rows()
+	if h != nil && !h.dead {
+		if h.row >= 1 && h.row <= len(rows) && h.col >= 1 && h.col <= len(rows[h.row-1]) {
+			r := []rune(rows[h.row-1])
+			if r[h.col-1] == '$' || r[h.col-1] == '*' {
+				r[h.col-1] = 'X'
+				rows[h.row-1] = string(r)
+			}
+		}
+	}
 	f := make([]string, 0, len(rows)+3)
 	f = append(f, rows...)
 	f = append(f, "")
-	if g.Solved() {
+	switch {
+	case g.Solved():
 		f = append(f, fmt.Sprintf("Solved in %d moves, %d pushes. Enter: next level", g.Moves, g.Pushes))
-	} else {
+	case h != nil && h.dead:
+		f = append(f, "no solution from here: u undo, r restart")
+	case h != nil:
+		f = append(f, fmt.Sprintf("hint: push the box at row %d, column %d %s", h.row, h.col, h.dir))
+	default:
 		f = append(f, fmt.Sprintf("Level %d/100  moves %d  pushes %d", g.Level, g.Moves, g.Pushes))
 	}
 	f = append(f, playKeyLegend)
 	return f
+}
+
+func playFrame(g *Game) []string {
+	return playFrameFor(g, nil)
 }
 
 // parseKey consumes the first key from b and returns its action and the number
@@ -117,6 +148,8 @@ func parseKey(b []byte) (int, int) {
 		return actUndo, 1
 	case 'r':
 		return actRestart, 1
+	case 'h':
+		return actHint, 1
 	case '\r', '\n':
 		return actOpen, 1
 	case '\x1b':
@@ -293,11 +326,12 @@ func pumpKeys(r io.Reader, out chan []byte) {
 // is the list selection and game the open level. It returns on quit (q, or Esc
 // from the list) or stdin EOF; a NewGame error propagates.
 func eventLoop(sel int, game *Game, keys <-chan []byte, resized <-chan struct{}, height int, draw func(f []string)) error {
+	var hint *hintState // h-hint state, cleared on every state change (M7)
 	for {
 		if game == nil {
 			draw(screenFrame(listFrameHeight(sel, height), height))
 		} else {
-			draw(screenFrame(playFrame(game), height))
+			draw(screenFrame(playFrameFor(game, hint), height))
 		}
 		select {
 		case b, ok := <-keys:
@@ -331,15 +365,28 @@ func eventLoop(sel int, game *Game, keys <-chan []byte, resized <-chan struct{},
 						return nil
 					case actOpen:
 						game = playEnterTarget(game) // solved: next level (nil = list)
+						hint = nil
 					case actBack:
 						game = nil // Esc returns to the level list
+						hint = nil
 					case actUndo:
 						game.Undo()
+						hint = nil
 					case actRestart:
 						game.Restart()
+						hint = nil
+					case actHint:
+						if !game.Solved() {
+							if row, col, dir, ok := Hint(game); ok {
+								hint = &hintState{row: row, col: col, dir: dir}
+							} else {
+								hint = &hintState{dead: true}
+							}
+						}
 					default:
 						if d, ok := playDir(act); ok {
 							game.Move(d)
+							hint = nil
 						}
 					}
 				}

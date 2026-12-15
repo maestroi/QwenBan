@@ -29,6 +29,21 @@ func (d Direction) delta() (dx, dy int) {
 	return 0, 0
 }
 
+// String names the direction the way status lines and hints print it.
+func (d Direction) String() string {
+	switch d {
+	case DirLeft:
+		return "left"
+	case DirUp:
+		return "up"
+	case DirRight:
+		return "right"
+	case DirDown:
+		return "down"
+	}
+	return "?"
+}
+
 // Game holds the Sokoban rules for one level: the board, the player, the
 // moves/pushes counters and the undo stack. It knows nothing of screens.
 type Game struct {

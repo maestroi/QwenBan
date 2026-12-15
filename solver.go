@@ -40,6 +40,54 @@ func Solve(text string) (string, bool) {
 	return s.search()
 }
 
+// Hint returns the box to push next from the current position (M7): the first
+// push of a solution searched from the current board (g.Rows()), its row and
+// column (from 1) and the push direction. ok is false when the position
+// cannot be solved any more — a box frozen in a corner off a goal is detected
+// without searching; a solved position has no push to give.
+func Hint(g *Game) (row, col int, dir Direction, ok bool) {
+	s, err := newSearch(strings.Join(g.Rows(), "\n"))
+	if err != nil {
+		return 0, 0, 0, false
+	}
+	for _, b := range s.boxes {
+		if !s.goal[b] && s.cornerDead(b) {
+			return 0, 0, 0, false // frozen off a goal: no solution
+		}
+	}
+	moves, ok := s.search()
+	if !ok {
+		return 0, 0, 0, false
+	}
+	// The first push is the first upper-case move; every move before it is a
+	// walk, so the pushed box sits one step past the player after those walks.
+	px, py := s.px, s.py
+	for i := 0; i < len(moves); i++ {
+		d := dirOf(moves[i])
+		dx, dy := d.delta()
+		if moves[i] >= 'A' && moves[i] <= 'Z' {
+			return py + dy + 1, px + dx + 1, d, true
+		}
+		px, py = px+dx, py+dy
+	}
+	return 0, 0, 0, false // solved: no push left
+}
+
+// dirOf maps a solution letter (upper case = push) to its direction.
+func dirOf(ch byte) Direction {
+	switch ch {
+	case 'l', 'L':
+		return DirLeft
+	case 'u', 'U':
+		return DirUp
+	case 'r', 'R':
+		return DirRight
+	case 'd', 'D':
+		return DirDown
+	}
+	return DirLeft
+}
+
 // search holds the static board (walls, goals) and the start state of one
 // level; the search itself walks immutable sNode states.
 type search struct {

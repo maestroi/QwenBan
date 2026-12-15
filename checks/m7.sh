@@ -24,6 +24,7 @@ go build -o "$TMP/qb" . || { echo "M7 FAIL: go build"; exit 1; }
 SOL="$(timeout 30 "$TMP/qb" solve "$TMP/builtin-1.xsb" 2>&1)" || { echo "M7 FAIL: solve builtin 1: $SOL"; exit 1; }
 
 # Expected first push: simulate SOL over the level text until the first push.
+# The box sits at (player row + dr, player col + dc): pr is 0-based, pc 1-based.
 EXP="$(awk -v sol="$SOL" '
 	NF { b[nr++] = $0 }
 	END {
@@ -41,7 +42,7 @@ EXP="$(awk -v sol="$SOL" '
 			if (cell != "$" && cell != "*") { pr += dr; pc += dc; continue }
 			beyond = substr(b[pr + 2 * dr], pc + 2 * dc, 1)
 			if (beyond == "#" || beyond == "$" || beyond == "*" || beyond == "") { print "SIMERR"; exit 1 }
-			printf "%d %d %s\n", pr + 1, pc + 1, w
+			printf "%d %d %s\n", pr + dr + 1, pc + dc, w
 			exit 0
 		}
 		print "SIMERR"; exit 1
@@ -78,12 +79,14 @@ PUSH="$(awk '
 	echo "key q"
 	echo "ended 15s 0"
 } > "$TMP/play1.txt"
-$PLAY --size 100x40 -- "$TMP/qb" --level 1 < "$TMP/play1.txt" || { echo "M7 FAIL: hint playthrough"; exit 1; }
+$PLAY play --size 100x40 -- "$TMP/qb" --level 1 < "$TMP/play1.txt" || { echo "M7 FAIL: hint playthrough"; exit 1; }
 
 H0="$(grep -Eo "$HINT" "$TMP/s0.txt" | head -1)"
 [ -n "$H0" ] || { echo "M7 FAIL: no hint line on fresh level 1"; exit 1; }
+EHR="$(echo "$EXP" | awk '{print $1}')"
+EHC="$(echo "$EXP" | awk '{print $2}')"
 EXPW="$(echo "$EXP" | awk '{print $3}')"
-[ "$H0" = "hint: push the box at row $EXP" ] || { echo "M7 FAIL: hint is [$H0], level text + solution say [hint: push the box at row $EXP]"; exit 1; }
+[ "$H0" = "hint: push the box at row $EHR, column $EHC $EXPW" ] || { echo "M7 FAIL: hint is [$H0], level text + solution say [hint: push the box at row $EHR, column $EHC $EXPW]"; exit 1; }
 H1="$(grep -Eo "$HINT|$DEAD" "$TMP/s1.txt" | head -1)"
 case "$H1" in hint:*|no\ solution*) : ;; *) echo "M7 FAIL: after wrong push, status is neither hint nor dead: $H1"; exit 1 ;; esac
 H2="$(grep -Eo "$HINT" "$TMP/s2.txt" | head -1)"
@@ -133,6 +136,6 @@ DLVL="$1"; DKEY="$2"
 	echo "key q"
 	echo "ended 15s 0"
 } > "$TMP/play2.txt"
-$PLAY --size 100x40 -- "$TMP/qb" --level "$DLVL" < "$TMP/play2.txt" || { echo "M7 FAIL: dead-position message (level $DLVL, push $DKEY)"; exit 1; }
+$PLAY play --size 100x40 -- "$TMP/qb" --level "$DLVL" < "$TMP/play2.txt" || { echo "M7 FAIL: dead-position message (level $DLVL, push $DKEY)"; exit 1; }
 
 echo "M7 OK"
