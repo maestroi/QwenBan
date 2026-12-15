@@ -50,7 +50,7 @@ func runEventLoop(t *testing.T, sel int, events []any) [][]string {
 		mu.Unlock()
 	}
 	done := make(chan error, 1)
-	go func() { done <- eventLoop(sel, nil, keys, resized, draw) }()
+	go func() { done <- eventLoop(sel, nil, keys, resized, 40, draw) }()
 	for _, e := range events {
 		switch v := e.(type) {
 		case string:

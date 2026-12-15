@@ -203,6 +203,20 @@ func redrawBytes(f []string) []byte {
 	return out
 }
 
+// screenFrame pads frame with blank rows up to height rows so a short screen
+// (the 13-row play frame) erases the taller screen it overwrites (the 32-row
+// list) in place: every screen owns the whole screen, no ghost list numbers or
+// legend survive under the board. Frames at least as tall as the screen pass
+// through unchanged.
+func screenFrame(f []string, height int) []string {
+	if len(f) >= height {
+		return f
+	}
+	out := make([]string, height)
+	copy(out, f)
+	return out
+}
+
 // draw paints frame on the alternate screen in place, no scroll.
 func draw(f []string) {
 	os.Stdout.Write(redrawBytes(f))
@@ -237,15 +251,16 @@ func pumpKeys(r io.Reader, out chan []byte) {
 }
 
 // eventLoop draws the current screen (list when game is nil, else the board),
-// then waits for a key or a terminal resize; a resize redraws in place (M8).
-// sel is the list selection and game the open level. It returns on quit
+// padded to the terminal height so each screen erases the rows below it in
+// place, then waits for a key or a terminal resize; a resize redraws in place
+// (M8). sel is the list selection and game the open level. It returns on quit
 // (q, or Esc from the list) or stdin EOF; a NewGame error propagates.
-func eventLoop(sel int, game *Game, keys <-chan []byte, resized <-chan struct{}, draw func(f []string)) error {
+func eventLoop(sel int, game *Game, keys <-chan []byte, resized <-chan struct{}, height int, draw func(f []string)) error {
 	for {
 		if game == nil {
-			draw(listFrame(sel))
+			draw(screenFrame(listFrame(sel), height))
 		} else {
-			draw(playFrame(game))
+			draw(screenFrame(playFrame(game), height))
 		}
 		select {
 		case b, ok := <-keys:
@@ -319,6 +334,12 @@ func RunTUI(startLevel int) error {
 	if sel == 0 { // list mode defaults to level 1 selected
 		sel = 1
 	}
+	// Screen height for in-place erasure below each frame (the play screen
+	// owns the whole screen); a size query failure falls back to 24 rows.
+	height := 24
+	if _, h, err := term.GetSize(int(os.Stdout.Fd())); err == nil && h > 0 {
+		height = h
+	}
 
 	// Keys are read on their own goroutine so a resize signal can wake the
 	// loop; pending SIGWINCHes coalesce into one redraw.
@@ -337,5 +358,5 @@ func RunTUI(startLevel int) error {
 		}
 	}()
 
-	return eventLoop(sel, game, keys, resized, draw)
+	return eventLoop(sel, game, keys, resized, height, draw)
 }
