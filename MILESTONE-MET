@@ -1,6 +1,5 @@
-M7 — Solve flow: check `sh checks/m7.sh` passes. Real output:
-  $ sh checks/m7.sh
-  play: 9 steps passed
-  M7 OK
-Status line is the exact GOAL.md string "Solved in 23 moves, 15 pushes. Enter: next level";
-Enter starts level 2 (Level 2/100  moves 0  pushes 0); after level 100 Enter returns to the list (unit-tested via nextLevelAfterSolved/playEnterTarget). ./verify.sh → verify: OK; m1–m6 all OK.
+M8 — Direct start and resize: check `sh checks/m8.sh` passes. Real output:
+  $ sh checks/m8.sh
+  play: 4 steps passed
+  M8 OK
+--level 42 opens level 42's board immediately (Level 42/100, moves 0, q exit 0); tmux resize-window 100x40→120x50 verified applied with the board redrawn in place after. ./verify.sh → verify: OK; m1–m7 all OK.
