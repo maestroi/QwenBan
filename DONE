@@ -1,0 +1,20 @@
+# DONE — qwenban 0.1.0
+
+Evidence: every ground-truth check run once on 2026-12-15 against a fresh build of HEAD 7ca27c6
+(`go build -o qwenban .` first; tree clean). Exit codes are the scripts' own (`rc=`).
+
+- `./verify.sh` → `verify: OK` (gofmt clean, vet, build, `go test ./...` ok) — rc 0
+- `sh checks/m1.sh` → `M1 OK` — rc 0 (`--version` = `qwenban 0.1.0`; `--level 0`, `--level 101`, `--bogus` one error line, exit 1)
+- `sh checks/m2.sh` → `M2 OK` — rc 0 (headless `--moves u` board cmp-equal to freshly fetched pinned puzzle 0; `d` unchanged; `--moves x` error exit 1)
+- `sh checks/m3.sh` → `M3 OK` — rc 0 (all 100 embedded levels row-for-row equal to puzzles 0–99 of pinned 000.txt, commit 78011d8, downloaded fresh)
+- `sh checks/m4.sh` → `play: 11 steps passed` / `M4 OK` — rc 0 (list, marker, Enter, board == pinned puzzle 0, q restores terminal)
+- `sh checks/m5.sh` → `play: 17 steps passed` / `M5 OK` — rc 0 (push rule, exact move/push counters, blocked moves count nothing)
+- `sh checks/m6.sh` → `play: 20 steps passed` / `M6 OK` — rc 0 (u/r incl. after solved; recorded level-1 solution solves)
+- `sh checks/m7.sh` → `play: 9 steps passed` / `M7 OK` — rc 0 (`Solved in 23 moves, 15 pushes. Enter: next level`; Enter → `Level 2/100  moves 0  pushes 0`)
+- `sh checks/m8.sh` → `play: 4 steps passed` / `M8 OK` — rc 0 (`--level 42` direct start; resize redraws in place)
+- `sh checks/m9.sh` → `M9 OK` — rc 0 (levels/LICENSE ship, README covers install/keys/headless/source/licence, CHANGELOG has 0.1.0, CI green on the branch)
+
+GOAL.md "Success looks like" 1–4: 1 — m5/m6/m7 exact counters + solved flow, plus blind QA plays in NOTES.md;
+2 — m3 row-for-row diff vs the pinned file; 3 — m2 headless; 4 — m4 (q exits 0, shell answers) + m8 (resize redraw).
+"Done means": CI green and docs/licence verified by m9; the v0.1.0 tag and its GitHub Release are the human's
+merge push (OpenLoop tags the merge), the one remaining GOAL act outside the repo.
