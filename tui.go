@@ -178,14 +178,34 @@ func listMove(act, sel int) int {
 	return sel
 }
 
-// draw paints frame on the alternate screen with the cursor home, no scroll.
-func draw(f []string) {
-	out := []byte("\x1b[2J\x1b[H")
-	for _, line := range f {
+// enterSeq switches to the alternate screen, hides the cursor and clears the
+// screen once — the only full-screen clear of a session. exitSeq shows the
+// cursor and leaves the alternate screen; neither is written again after entry.
+const (
+	enterSeq = "\x1b[?1049h\x1b[?25l\x1b[2J"
+	exitSeq  = "\x1b[?25h\x1b[?1049l"
+)
+
+// redrawBytes paints frame in place: cursor home, every line followed by
+// erase-to-end-of-line and CR/LF (no trailing newline, so a frame reaching the
+// bottom row cannot scroll). No \e[2J — later draws overwrite, never clear
+// (GOAL: "redrawn in place ... not scrolled").
+func redrawBytes(f []string) []byte {
+	out := make([]byte, 0, 64)
+	out = append(out, '\x1b', '[', 'H')
+	for i, line := range f {
 		out = append(out, line...)
-		out = append(out, '\r', '\n')
+		out = append(out, '\x1b', '[', 'K')
+		if i < len(f)-1 {
+			out = append(out, '\r', '\n')
+		}
 	}
-	os.Stdout.Write(out)
+	return out
+}
+
+// draw paints frame on the alternate screen in place, no scroll.
+func draw(f []string) {
+	os.Stdout.Write(redrawBytes(f))
 }
 
 // startGame returns the game a TUI start level opens with: nil for list mode
@@ -289,9 +309,9 @@ func RunTUI(startLevel int) error {
 	if err != nil {
 		return errors.New("qwenban: stdin is not a terminal")
 	}
-	os.Stdout.Write([]byte("\x1b[?1049h\x1b[?25l")) // alt screen, hide cursor
+	os.Stdout.Write([]byte(enterSeq)) // alt screen, hide cursor, clear once
 	defer func() {
-		os.Stdout.Write([]byte("\x1b[?25h\x1b[?1049l")) // show cursor, leave alt screen
+		os.Stdout.Write([]byte(exitSeq)) // show cursor, leave alt screen
 		term.Restore(fd, oldState)
 	}()
 
