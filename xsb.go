@@ -7,9 +7,11 @@ import (
 )
 
 // ParseLevels reads a level file (Wiki/XSB format: rows of "# .$*@+ ",
-// levels separated by blank lines) and returns the level texts, trailing
-// padding trimmed. Each level must be closed by walls and have equal box
-// and goal counts; every error is one line naming the file and the level.
+// levels separated by blank lines or by rows that are not board rows —
+// titles and "; N" comments — per GOAL's level-file rules) and returns the
+// level texts, trailing padding trimmed. Each level must be closed by walls
+// and have equal box and goal counts; every error is one line naming the
+// file and the level.
 func ParseLevels(path string) ([]string, error) {
 	data, err := os.ReadFile(path)
 	if err != nil {
@@ -19,7 +21,7 @@ func ParseLevels(path string) ([]string, error) {
 	var cur []string
 	for _, line := range strings.Split(string(data), "\n") {
 		line = strings.TrimRight(line, " \t\r")
-		if line == "" {
+		if line == "" || !isBoardLine(line) {
 			if len(cur) > 0 {
 				levels = append(levels, strings.Join(cur, "\n"))
 				cur = nil
@@ -57,6 +59,21 @@ func ParseLevels(path string) ([]string, error) {
 		}
 	}
 	return levels, nil
+}
+
+// isBoardLine reports whether line is a board row: non-empty and made only
+// of the board characters "# .$*@+ " (GOAL's level-file rules). Anything
+// else — a title, a "; N" comment — is a level separator, never a board row.
+func isBoardLine(line string) bool {
+	if line == "" {
+		return false
+	}
+	for _, c := range line {
+		if !strings.ContainsRune("#.$*@+ ", c) {
+			return false
+		}
+	}
+	return true
 }
 
 // closedByWalls reports whether every cell reachable from the player is

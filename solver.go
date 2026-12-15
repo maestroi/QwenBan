@@ -10,8 +10,9 @@ import (
 	"strings"
 )
 
-// RunSolve solves every level in the file, printing one moves line per level
-// (lowercase walk, uppercase push).
+// RunSolve solves the first level of the file and prints its moves as one
+// line (lowercase walk, uppercase push) — GOAL: solve reads one level from a
+// standard Sokoban file.
 func RunSolve(path string) error { return runSolve(path, os.Stdout) }
 
 func runSolve(path string, out io.Writer) error {
@@ -19,13 +20,11 @@ func runSolve(path string, out io.Writer) error {
 	if err != nil {
 		return err
 	}
-	for _, text := range levels {
-		moves, ok := Solve(text)
-		if !ok {
-			return fmt.Errorf("%s: no solution", path)
-		}
-		fmt.Fprintln(out, moves)
+	moves, ok := Solve(levels[0])
+	if !ok {
+		return fmt.Errorf("%s: no solution", path)
 	}
+	fmt.Fprintln(out, moves)
 	return nil
 }
 

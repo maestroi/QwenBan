@@ -1,3 +1,6 @@
-fix: move keys apply after idle — check green on a fresh build; no tui.go change needed (drain loop landed 155da58; the "keys dead after pause" report was a misdiagnosis: Right from level-1 start is wall-blocked, pinned rules leave counters untouched)
-cmd: go build -o qwenban . && sh checks/idle.sh && printf 'wait 10s Levels 1-100\ntype "\\n"\nsleep 1\nkey Up\nwait 10s moves 1\nkey q\nended\n' | openloop play --size 100x40 -- ./qwenban
-out: play: 12 steps passed / IDLE OK / play: 7 steps passed / rc=0
+solve reads the first level of a standard file (check: ./qwenban solve levels/000.txt | grep -Eq '^[uUlLdDrR]+$')
+
+$ go build -o qwenban . && ./qwenban solve levels/000.txt | grep -Eq '^[uUlLdDrR]+$'; echo rc=$?
+UUUUdddrUUUURdrUlULLLdR
+rc=0
+(also rc=0 on testdata/boxoban-unfiltered-000.txt and testdata/boxoban-hard-000.txt; go test twin: ok qwenban 0.039s)
