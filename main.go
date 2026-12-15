@@ -41,8 +41,46 @@ func run(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintln(stderr, "level playback is not implemented yet")
 		return 1
 	case "--headless":
-		fmt.Fprintln(stderr, "headless play is not implemented yet")
-		return 1
+		level, movesStr := -1, ""
+		for i := 1; i < len(args); i++ {
+			switch args[i] {
+			case "--level":
+				if i+1 >= len(args) {
+					fmt.Fprintln(stderr, "usage: qwenban --headless --level N --moves S")
+					return 1
+				}
+				n, err := strconv.Atoi(args[i+1])
+				if err != nil || n < 1 || n > 100 {
+					fmt.Fprintf(stderr, "invalid level %q: want 1-100\n", args[i+1])
+					return 1
+				}
+				level = n
+				i++
+			case "--moves":
+				if i+1 >= len(args) {
+					fmt.Fprintln(stderr, "usage: qwenban --headless --level N --moves S")
+					return 1
+				}
+				movesStr = args[i+1]
+				i++
+			default:
+				fmt.Fprintf(stderr, "unknown flag: %s\n", args[i])
+				return 1
+			}
+		}
+		if level < 1 {
+			fmt.Fprintln(stderr, "usage: qwenban --headless --level N --moves S")
+			return 1
+		}
+		if movesStr == "" {
+			fmt.Fprintln(stderr, "usage: qwenban --headless --level N --moves S")
+			return 1
+		}
+		if err := RunHeadless(level, movesStr); err != nil {
+			fmt.Fprintln(stderr, err)
+			return 1
+		}
+		return 0
 	default:
 		fmt.Fprintf(stderr, "unknown flag: %s\n", args[0])
 		return 1
