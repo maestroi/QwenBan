@@ -15,6 +15,7 @@ sources and M2 wired `solve`; M4/M5 verified green by lead run). Exit 0 = pass.
 - **m5** (M5): `sh checks/m5.sh` — same assertions for the first ten hard Boxoban puzzles ("seconds, not minutes" = the 30s bound).
   Weakness note: m4/m5 prove speed and letter shape, not that a printed solution is correct — replay correctness is owned by m6 (unchecked, next); do not read m4/m5 green as proof the solutions work.
 - **m3** (M3): `sh checks/m3.sh` — empty file, level not closed by walls, and box≠goal files each give a one-line error naming file and level, exit 1, via both `solve` and `play`, never a panic. Seen failing before the fix (`M3 FAIL: solve empty.xsb error does not name the level`); unit twin in `xsb_m3_test.go` (`go test -run TestM3 .`).
+- **m6** (M6): `sh checks/m6.sh` — every printed solution replays to a last line of exactly `solved` through the rules engine: the Wiki example, the first ten unfiltered and ten hard Boxoban puzzles via `--headless --file FILE --moves SOL`, and built-in levels 1–10 via `--headless --level N --moves SOL`. Seen failing before the fix (`M6 FAIL: replay .../wiki.xsb exit 1: unknown flag: --file`); unit twin in `headless_m6_file_test.go` (`go test -run TestM6HeadlessFile .`).
 
 Note: the pre-M1 `committed-binary` check (`./qwenban --version` on the tracked root
 binary) is gone — M1 untracked that binary (GOAL.md: never commit binaries); the

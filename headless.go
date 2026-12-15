@@ -18,6 +18,26 @@ func runHeadless(n int, moves string, out io.Writer) error {
 	if err != nil {
 		return err
 	}
+	return playMoves(text, moves, out)
+}
+
+// RunHeadlessFile replays moves on the first level of the level file FILE
+// (M6 contract from checks/m6.sh) and prints the same board + verdict shape.
+func RunHeadlessFile(path, moves string) error {
+	return runHeadlessFile(path, moves, os.Stdout)
+}
+
+func runHeadlessFile(path, moves string, out io.Writer) error {
+	levels, err := ParseLevels(path)
+	if err != nil {
+		return err
+	}
+	return playMoves(levels[0], moves, out)
+}
+
+// playMoves replays moves on one level text through the real rules engine
+// (game.go) and prints the board rows then the verdict.
+func playMoves(text, moves string, out io.Writer) error {
 	g, err := NewGame(text)
 	if err != nil {
 		return err

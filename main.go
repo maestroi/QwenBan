@@ -14,6 +14,8 @@ var versionFile string
 
 func version() string { return strings.TrimSpace(versionFile) }
 
+const usageHeadless = "usage: qwenban --headless (--level N | --file FILE) --moves S"
+
 // run dispatches CLI args and returns the process exit code.
 func run(args []string, stdout, stderr io.Writer) int {
 	if len(args) == 0 {
@@ -39,12 +41,12 @@ func run(args []string, stdout, stderr io.Writer) int {
 		}
 		return runTUI(n, stderr)
 	case "--headless":
-		level, movesStr := -1, ""
+		level, file, movesStr := -1, "", ""
 		for i := 1; i < len(args); i++ {
 			switch args[i] {
 			case "--level":
 				if i+1 >= len(args) {
-					fmt.Fprintln(stderr, "usage: qwenban --headless --level N --moves S")
+					fmt.Fprintln(stderr, usageHeadless)
 					return 1
 				}
 				n, err := strconv.Atoi(args[i+1])
@@ -54,9 +56,16 @@ func run(args []string, stdout, stderr io.Writer) int {
 				}
 				level = n
 				i++
+			case "--file":
+				if i+1 >= len(args) {
+					fmt.Fprintln(stderr, usageHeadless)
+					return 1
+				}
+				file = args[i+1]
+				i++
 			case "--moves":
 				if i+1 >= len(args) {
-					fmt.Fprintln(stderr, "usage: qwenban --headless --level N --moves S")
+					fmt.Fprintln(stderr, usageHeadless)
 					return 1
 				}
 				movesStr = args[i+1]
@@ -66,15 +75,22 @@ func run(args []string, stdout, stderr io.Writer) int {
 				return 1
 			}
 		}
-		if level < 1 {
-			fmt.Fprintln(stderr, "usage: qwenban --headless --level N --moves S")
+		if (level < 1) == (file == "") {
+			// exactly one of --level / --file is required
+			fmt.Fprintln(stderr, usageHeadless)
 			return 1
 		}
 		if movesStr == "" {
-			fmt.Fprintln(stderr, "usage: qwenban --headless --level N --moves S")
+			fmt.Fprintln(stderr, usageHeadless)
 			return 1
 		}
-		if err := RunHeadless(level, movesStr); err != nil {
+		var err error
+		if file != "" {
+			err = RunHeadlessFile(file, movesStr)
+		} else {
+			err = RunHeadless(level, movesStr)
+		}
+		if err != nil {
 			fmt.Fprintln(stderr, err)
 			return 1
 		}

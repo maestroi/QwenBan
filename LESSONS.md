@@ -1,11 +1,11 @@
 # LESSONS.md — playbook (per-increment history stays in NOTES.md)
 
 ## Where things live
-- main.go — `run()` CLI dispatch: `--version`, `--level N`, `--headless --level N --moves S`, `solve FILE`; embeds VERSION (single version source).
+- main.go — `run()` CLI dispatch: `--version`, `--level N`, `--headless (--level N | --file FILE) --moves S`, `solve FILE`, `play FILE`; embeds VERSION (single version source).
 - game.go — rules only, no screens: `NewGame(text)`, `Move`/`Undo`/`Restart`/`Solved`/`Rows`.
 - solver.go — `Solve(text) (moves, ok)`: A* over (boxes, player) states, `cornerDead` pruning, Manhattan `heur`; `RunSolve`/`runSolve` is the CLI wrapper.
 - xsb.go — `ParseLevels(path)`: Wiki format, blank-line separated levels, trailing padding trimmed; validates closed walls (`closedByWalls` flood fill from the player) and box==goal counts; every error one line naming file and level (M3 done).
-- headless.go — `RunHeadless(n, moves)`: prints board rows then `solved`/`not solved`; blocked moves are legal no-ops; prints no move/push counts.
+- headless.go — `RunHeadless(n, moves)` / `RunHeadlessFile(path, moves)`: prints board rows then `solved`/`not solved`; blocked moves are legal no-ops; prints no move/push counts.
 - tui.go — `RunTUI(startLevel)`, `parseKey`: arrows/WASD move, `u` undo, `r` restart, Enter opens, Esc back to list, `q` quits; `h` hint arrives with M7.
 - levels.go — `go:embed levels/000.txt` (`; N` headers, 100 Boxoban puzzles), `Level(n)` for n 1-100.
 - progress.go does not exist yet (M9): per-level-file results under `${XDG_DATA_HOME:-~/.local/share}/qwenban/`.
@@ -16,7 +16,7 @@
 - `sh verify.sh` → `verify: OK` (gofmt, vet, build-to-temp, `go test ./...`); acceptance checks live in checks/m*.sh, never in verify.sh.
 - `go build -o qwenban . && ./qwenban --version` → `qwenban 0.1.0` (matches the VERSION file).
 - `./qwenban solve FILE` → one line of `l u r d`, upper case = push, exit 0; no arg → `usage: qwenban solve FILE` exit 1. Wiki example `#####`/`#@$.#`/`#####` → `R`.
-- `./qwenban --headless --level 1 --moves UUUUdddrUUUURdrUlULLLdR` → board + `solved` (level 1 ground truth: 23 moves, 15 pushes).
+- `./qwenban --headless --level 1 --moves UUUUdddrUUUURdrUlULLLdR` → board + `solved` (level 1 ground truth: 23 moves, 15 pushes); `--headless --file FILE --moves SOL` replays the file's first level the same way (M6; one of --level/--file required).
 - `sh checks/m1.sh` … `sh checks/m10.sh` — each exits 0 exactly when its milestone is met.
 - m4/m5/m6/m8 fetch the pinned Boxoban files (raw.githubusercontent.com/google-deepmind/boxoban-levels/78011d8c…) into testdata/ when missing.
 - TUI checks drive the binary with `openloop play --size 100x40 -- <bin>` and key strokes on stdin (m1.sh is the working template).
@@ -40,7 +40,7 @@
 - Check level data before blaming the solver: a "broken" replay was a 2-goals/1-box level (data wrong, solver right).
 - The root `qwenban` binary is untracked and can be stale — always `go build -o qwenban .` before running or judging; `git ls-files` must not list it.
 - Never send solution letters to the TUI: `u`/`r` are undo/restart there; drive it with arrow keys.
-- Not implemented yet, so don't rely on them: `--help` (→ `unknown flag: --help`, exit 1; M10), `--headless --file` (M6), `h` hint (M7), `play FILE` (M8), progress marks (M9).
+- Not implemented yet, so don't rely on them: `--help` (→ `unknown flag: --help`, exit 1; M10), `h` hint (M7), `play FILE` (M8), progress marks (M9).
 - The board appears only after Enter on the level list — a check expecting the board on the list screen was wrong.
 - m8's big8 test level is exactly 20 rows × 10 cols with 8 boxes and 8 goals, written by the script into testdata/big8.xsb.
 - A golden recorded from your own output freezes today's bugs; compare against ground truth checked outside the code, and while output is still wrong use a ratchet (mismatch may not grow), not an exact hash.

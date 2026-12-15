@@ -6,7 +6,7 @@ tests, levels/000.txt); merge it here unchanged, then extend. One module `qwenba
 - main.go — flags/dispatch. Change: add `solve FILE` and `play FILE` commands.
 - levels.go — built-in level list via `go:embed levels/000.txt`; stays the built-in source.
 - game.go — core rules (move/push, undo, restart, solved), no screens. Change: built from level text, not index.
-- headless.go — scripted replay `--headless --moves S` → `solved`/`not solved`. No change.
+- headless.go — scripted replay `--headless --moves S` → `solved`/`not solved`. Change (M6): also `--headless --file FILE --moves S` replays the file's first level via the same `playMoves` rules path (checks/m6.sh contract).
 - tui.go — level list, board, status line, keys. Change: `h` hint key, ✓/best marks, file-based lists.
 - xsb.go — new: parse .xsb/.sok/.txt (Wiki format) into level texts; validate closed walls, box=goal counts; one-line errors.
 - solver.go — new: pure search over game states (A*-style, deadlock pruning) → `l u r d` moves; serves solve and hints.
