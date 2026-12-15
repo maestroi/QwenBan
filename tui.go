@@ -128,11 +128,22 @@ func nextLevelAfterSolved(level int) *Game {
 	if level >= 100 {
 		return nil
 	}
-	next, err := NewGame(level + 1)
+	return newBuiltInGame(level + 1)
+}
+
+// newBuiltInGame builds the built-in level game for n and stamps its number
+// into Game.Level (the status line and next-level logic read it).
+func newBuiltInGame(n int) *Game {
+	text, err := Level(n)
 	if err != nil {
 		return nil
 	}
-	return next
+	g, err := NewGame(text)
+	if err != nil {
+		return nil
+	}
+	g.Level = n
+	return g
 }
 
 // playEnterTarget returns the game Enter switches to in play mode: the next
@@ -229,7 +240,16 @@ func startGame(startLevel int) (*Game, error) {
 	if startLevel == 0 {
 		return nil, nil
 	}
-	return NewGame(startLevel)
+	text, err := Level(startLevel)
+	if err != nil {
+		return nil, err
+	}
+	g, err := NewGame(text)
+	if err != nil {
+		return nil, err
+	}
+	g.Level = startLevel
+	return g, nil
 }
 
 // pumpKeys forwards stdin reads to out as events (each read copied, so events
@@ -274,9 +294,9 @@ func eventLoop(sel int, game *Game, keys <-chan []byte, resized <-chan struct{},
 				case actUp, actDown:
 					sel = listMove(act, sel)
 				case actOpen:
-					g, err := NewGame(sel)
-					if err != nil {
-						return err
+					g := newBuiltInGame(sel)
+					if g == nil {
+						return fmt.Errorf("level %d: cannot open", sel)
 					}
 					game = g
 				case actQuit, actBack:

@@ -8,9 +8,9 @@ import (
 // mustGame is a test helper: a fresh game for level, failing the test on error.
 func mustGame(t *testing.T, level int) *Game {
 	t.Helper()
-	g, err := NewGame(level)
-	if err != nil {
-		t.Fatalf("NewGame(%d): %v", level, err)
+	g := newBuiltInGame(level)
+	if g == nil {
+		t.Fatalf("newBuiltInGame(%d): nil", level)
 	}
 	return g
 }

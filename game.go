@@ -47,34 +47,36 @@ type undoStep struct {
 	pushed bool
 }
 
-// NewGame loads level n (1-100) and validates it: 10 rows of 10 cells from
-// "# .$*@+", exactly one player ('@' or '+').
-func NewGame(level int) (*Game, error) {
-	text, err := Level(level)
-	if err != nil {
-		return nil, err
+// NewGame builds a game from level text: rows of "# .$*@+ " (rectangular,
+// exactly one player). xsb.go owns file-level validation (box=goal counts);
+// this constructor owns the rules-relevant basics. Level numbering (built-ins)
+// is the caller's: set Game.Level after building.
+func NewGame(text string) (*Game, error) {
+	text = strings.TrimSuffix(text, "\n")
+	if text == "" {
+		return nil, fmt.Errorf("empty level")
 	}
-	g := &Game{Level: level}
+	g := &Game{}
+	width := -1
 	for _, line := range strings.Split(text, "\n") {
-		if len(line) != 10 {
-			return nil, fmt.Errorf("level %d: row %q is %d cells, want 10", level, line, len(line))
-		}
 		row := []rune(line)
+		if width < 0 {
+			width = len(row)
+		} else if len(row) != width {
+			return nil, fmt.Errorf("row %q is %d cells, want %d", line, len(row), width)
+		}
 		for _, c := range row {
 			if strings.ContainsRune("# .$*@+", c) {
 				continue
 			}
-			return nil, fmt.Errorf("level %d: bad cell %q", level, c)
+			return nil, fmt.Errorf("bad cell %q", c)
 		}
 		g.board = append(g.board, row)
 	}
-	if len(g.board) != 10 {
-		return nil, fmt.Errorf("level %d: %d rows, want 10", level, len(g.board))
-	}
-	g.goals = make([][]bool, 10)
+	g.goals = make([][]bool, len(g.board))
 	players := 0
 	for y := range g.board {
-		g.goals[y] = make([]bool, 10)
+		g.goals[y] = make([]bool, width)
 		for x, c := range g.board[y] {
 			if c == '.' || c == '*' || c == '+' {
 				g.goals[y][x] = true
@@ -86,7 +88,7 @@ func NewGame(level int) (*Game, error) {
 		}
 	}
 	if players != 1 {
-		return nil, fmt.Errorf("level %d: %d players, want 1", level, players)
+		return nil, fmt.Errorf("%d players, want 1", players)
 	}
 	g.initial = copyBoard(g.board)
 	return g, nil
@@ -103,7 +105,7 @@ func copyBoard(b [][]rune) [][]rune {
 func (g *Game) cell(x, y int) rune { return g.board[y][x] }
 
 func (g *Game) inBounds(x, y int) bool {
-	return x >= 0 && x < 10 && y >= 0 && y < 10
+	return x >= 0 && x < len(g.board[0]) && y >= 0 && y < len(g.board)
 }
 
 // floorOrGoal is what an empty cell shows: '.' on a goal, space otherwise.

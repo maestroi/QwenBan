@@ -40,9 +40,9 @@ func TestM7PlayEnterTarget(t *testing.T) {
 		t.Fatalf("Enter on solved level 1 = %v, want fresh level 2", next)
 	}
 	// Unresolved level -> unchanged (Enter is only the hint on the solved line).
-	g2, err := NewGame(5)
-	if err != nil {
-		t.Fatal(err)
+	g2 := newBuiltInGame(5)
+	if g2 == nil {
+		t.Fatal("newBuiltInGame(5): nil")
 	}
 	if got := playEnterTarget(g2); got != g2 {
 		t.Errorf("Enter on an unsolved level must not switch levels")

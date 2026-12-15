@@ -17,9 +17,9 @@ func containsLine(frame []string, want string) bool {
 // `arrows/WASD move  u undo  r restart  Esc list  q quit`" — the legend the
 // list screen already carries as its footer must appear on the play screen.
 func TestPlayFrameKeyLegend(t *testing.T) {
-	g, err := NewGame(1)
-	if err != nil {
-		t.Fatal(err)
+	g := newBuiltInGame(1)
+	if g == nil {
+		t.Fatal("newBuiltInGame(1): nil")
 	}
 	f := playFrame(g)
 	want := "arrows/WASD move  u undo  r restart  Esc list  q quit"

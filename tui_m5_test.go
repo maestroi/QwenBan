@@ -56,9 +56,9 @@ func TestPlayDirMapsOnlyMoves(t *testing.T) {
 // TestPlayModeMovePushBlockedOnLevel1 drives the exact path RunTUI takes on the
 // board screen: parse a key action, map it with playDir, apply game.Move.
 func TestPlayModeMovePushBlockedOnLevel1(t *testing.T) {
-	g, err := NewGame(1)
-	if err != nil {
-		t.Fatal(err)
+	g := newBuiltInGame(1)
+	if g == nil {
+		t.Fatal("newBuiltInGame(1): nil")
 	}
 	initial := g.Rows()
 	equalRows(t, []string{initial[7], initial[8]}, []string{"#####$ ###", "#####@####"}, "puzzle 0 rows")

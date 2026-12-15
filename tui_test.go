@@ -75,9 +75,9 @@ func TestListMoveClamps(t *testing.T) {
 }
 
 func TestPlayFrame(t *testing.T) {
-	g, err := NewGame(1)
-	if err != nil {
-		t.Fatal(err)
+	g := newBuiltInGame(1)
+	if g == nil {
+		t.Fatal("newBuiltInGame(1): nil")
 	}
 	f := playFrame(g)
 	want := "Level 1/100  moves 0  pushes 0"

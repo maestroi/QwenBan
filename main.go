@@ -79,6 +79,16 @@ func run(args []string, stdout, stderr io.Writer) int {
 			return 1
 		}
 		return 0
+	case "solve":
+		if len(args) != 2 {
+			fmt.Fprintln(stderr, "usage: qwenban solve FILE")
+			return 1
+		}
+		if err := runSolve(args[1], stdout); err != nil {
+			fmt.Fprintln(stderr, err)
+			return 1
+		}
+		return 0
 	default:
 		fmt.Fprintf(stderr, "unknown flag: %s\n", args[0])
 		return 1

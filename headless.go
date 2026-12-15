@@ -14,7 +14,11 @@ func RunHeadless(n int, moves string) error {
 }
 
 func runHeadless(n int, moves string, out io.Writer) error {
-	g, err := NewGame(n)
+	text, err := Level(n)
+	if err != nil {
+		return err
+	}
+	g, err := NewGame(text)
 	if err != nil {
 		return err
 	}

@@ -23,9 +23,9 @@ func equalRows(t *testing.T, got, want []string, what string) {
 }
 
 func TestMoveUpPushesBox(t *testing.T) {
-	g, err := NewGame(1)
-	if err != nil {
-		t.Fatalf("NewGame(1): %v", err)
+	g := newBuiltInGame(1)
+	if g == nil {
+		t.Fatal("newBuiltInGame(1): nil")
 	}
 	if !g.Move(DirUp) {
 		t.Fatal("Move(Up) from puzzle 0 start: want true (box above @, free floor beyond)")
@@ -53,9 +53,9 @@ func TestMoveUpPushesBox(t *testing.T) {
 }
 
 func TestMoveIntoWallBlocked(t *testing.T) {
-	g, err := NewGame(1)
-	if err != nil {
-		t.Fatalf("NewGame(1): %v", err)
+	g := newBuiltInGame(1)
+	if g == nil {
+		t.Fatal("newBuiltInGame(1): nil")
 	}
 	before := g.Rows()
 	// @ starts at row 8 col 6; row 8 is "#####$ ###" so Left is a wall.
@@ -69,9 +69,9 @@ func TestMoveIntoWallBlocked(t *testing.T) {
 }
 
 func TestUndoRestoresBoardAndCounters(t *testing.T) {
-	g, err := NewGame(1)
-	if err != nil {
-		t.Fatalf("NewGame(1): %v", err)
+	g := newBuiltInGame(1)
+	if g == nil {
+		t.Fatal("newBuiltInGame(1): nil")
 	}
 	start := g.Rows()
 	if !g.Move(DirUp) {
@@ -88,9 +88,9 @@ func TestUndoRestoresBoardAndCounters(t *testing.T) {
 }
 
 func TestRestartResetsLevel(t *testing.T) {
-	g, err := NewGame(1)
-	if err != nil {
-		t.Fatalf("NewGame(1): %v", err)
+	g := newBuiltInGame(1)
+	if g == nil {
+		t.Fatal("newBuiltInGame(1): nil")
 	}
 	start := g.Rows()
 	if !g.Move(DirUp) {
@@ -103,11 +103,15 @@ func TestRestartResetsLevel(t *testing.T) {
 	}
 }
 
-func TestNewGameRejectsBadLevel(t *testing.T) {
-	if _, err := NewGame(0); err == nil {
-		t.Error("NewGame(0): want error")
-	}
-	if _, err := NewGame(101); err == nil {
-		t.Error("NewGame(101): want error")
+func TestNewGameRejectsBadText(t *testing.T) {
+	for name, bad := range map[string]string{
+		"empty":       "",
+		"no player":   "#.\n##",
+		"bad cell":    "#@\n#x",
+		"ragged rows": "#@#\n##",
+	} {
+		if _, err := NewGame(bad); err == nil {
+			t.Errorf("NewGame(%s): want error, got nil", name)
+		}
 	}
 }

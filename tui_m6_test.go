@@ -41,9 +41,9 @@ func TestM6PlayDirExcludesUndoRestart(t *testing.T) {
 // solve: every Move must land (the solution is legal on the reference rows).
 func playedGame(t *testing.T) *Game {
 	t.Helper()
-	g, err := NewGame(1)
-	if err != nil {
-		t.Fatal(err)
+	g := newBuiltInGame(1)
+	if g == nil {
+		t.Fatal("newBuiltInGame(1): nil")
 	}
 	for _, c := range m6Solution {
 		d, ok := dirFromRune(c)
