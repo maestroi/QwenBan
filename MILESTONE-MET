@@ -1,3 +1,4 @@
-sh checks/picker.sh → picker OK (rc=0); plan check: printf 'sleep 0.5\nscreen /tmp/opencode/p0.txt\nkey Down\nscreen /tmp/opencode/p1.txt\nkey q\nended\n' | openloop play --size 60x20 -- ./qwenban && grep -Eq '^ *[>]? *1 *$' p0 && ! cmp -s p0 p1 → play: 6 steps passed, PLAN-CHECK-PASS
-p0.txt opens: "Levels 1-100 / >   1 / ... / 18 / footer"; before the fix: frozen 12–30, no cursor, CHECK-FAIL
-sh verify.sh → verify: OK; sh checks/m1.sh → play: 12 steps passed / M1 OK; go test -run TestPicker . → ok
+drain fix: go test -v -run TestEventLoopDrain . → --- PASS: TestEventLoopDrain (0.00s)
+item check: grep -q PASS + sh checks/m1.sh → M1 OK, rc 0; ./verify.sh → verify: OK
+red on pre-fix HEAD: --- FAIL (two Downs in one read moved sel once)
+real TUI: batched 23 arrows via openloop play 100x40 → play: 7 steps passed
