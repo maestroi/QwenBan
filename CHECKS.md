@@ -20,6 +20,8 @@ m7–m10 red on unimplemented features and not listed). Exit 0 = pass.
 - **m3** (M3): `sh checks/m3.sh` — empty file, level not closed by walls, and box≠goal files each give a one-line error naming file and level, exit 1, via both `solve` and `play`, never a panic. Seen failing before the fix (`M3 FAIL: solve empty.xsb error does not name the level`); unit twin in `xsb_m3_test.go` (`go test -run TestM3 .`).
 - **m6** (M6): `sh checks/m6.sh` — every printed solution replays to a last line of exactly `solved` through the rules engine: the Wiki example, the first ten unfiltered and ten hard Boxoban puzzles via `--headless --file FILE --moves SOL`, and built-in levels 1–10 via `--headless --level N --moves SOL`. Seen failing before the fix (`M6 FAIL: replay .../wiki.xsb exit 1: unknown flag: --file`); unit twin in `headless_m6_file_test.go` (`go test -run TestM6HeadlessFile .`).
 
+- **picker** (fix): `sh checks/picker.sh` — on a short 60x20 screen the built-in level list opens at level 1 with a visible `> ` cursor (the list frame fits the screen height, not a frozen 30-row window) and Down changes the screen (selection moves). Seen failing before the fix (`picker FAIL: level 1 not visible on open (window frozen?)`); unit twins in `tui_picker_fix_test.go` (`go test -run TestPicker .`).
+
 Note: the pre-M1 `committed-binary` check (`./qwenban --version` on the tracked root
 binary) is gone — M1 untracked that binary (GOAL.md: never commit binaries); the
 version is now proven by the fresh build inside checks/m1.sh instead.

@@ -25,30 +25,39 @@ const (
 	actRestart
 )
 
-const (
-	listRows   = 30 // level rows visible at once
-	listTopMax = 71 // max window start (100 - listRows + 1)
-)
+const listRowsMax = 30 // most level rows shown at once
 
-// listTop returns the first level number of the window showing sel.
-func listTop(sel int) int {
-	top := sel - listRows/2
+// listTopFor returns the first level number of a window of `rows` level rows
+// that shows sel (sel centered, clamped so the window stays inside 1..100).
+func listTopFor(sel, rows int) int {
+	top := sel - rows/2
 	if top < 1 {
 		top = 1
 	}
-	if top > listTopMax {
-		top = listTopMax
+	last := 100 - rows + 1
+	if top > last {
+		top = last
 	}
 	return top
 }
 
-// listFrame renders the level list screen: header, 30 level rows ("> " marks the
-// selection), footer. Pure so tests can pin it.
-func listFrame(sel int) []string {
-	top := listTop(sel)
-	f := make([]string, 0, listRows+2)
+// listFrameHeight renders the level list to fit the screen: header, height-2
+// level rows ("> " marks the selection, the window keeps sel on screen),
+// footer — exactly `height` rows for height >= 3, so nothing scrolls off a
+// short terminal (a fixed 30-row window froze on a 20-row screen). Pure so
+// tests can pin it.
+func listFrameHeight(sel, height int) []string {
+	rows := height - 2 // header + footer
+	if rows > listRowsMax {
+		rows = listRowsMax
+	}
+	if rows < 1 {
+		rows = 1
+	}
+	top := listTopFor(sel, rows)
+	f := make([]string, 0, rows+2)
 	f = append(f, "Levels 1-100")
-	for i := 0; i < listRows; i++ {
+	for i := 0; i < rows; i++ {
 		marker := "  "
 		if top+i == sel {
 			marker = "> "
@@ -57,6 +66,12 @@ func listFrame(sel int) []string {
 	}
 	f = append(f, "Up/Down W/S: move  Enter: open  q/Esc: quit")
 	return f
+}
+
+// listFrame renders the full 32-row list (header + 30 level rows + footer).
+// The screen path uses listFrameHeight, which fits the terminal height.
+func listFrame(sel int) []string {
+	return listFrameHeight(sel, listRowsMax+2)
 }
 
 // playKeyLegend is GOAL.md's key legend, shown on the play screen the way the
@@ -278,7 +293,7 @@ func pumpKeys(r io.Reader, out chan []byte) {
 func eventLoop(sel int, game *Game, keys <-chan []byte, resized <-chan struct{}, height int, draw func(f []string)) error {
 	for {
 		if game == nil {
-			draw(screenFrame(listFrame(sel), height))
+			draw(screenFrame(listFrameHeight(sel, height), height))
 		} else {
 			draw(screenFrame(playFrame(game), height))
 		}
