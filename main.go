@@ -17,8 +17,7 @@ func version() string { return strings.TrimSpace(versionFile) }
 // run dispatches CLI args and returns the process exit code.
 func run(args []string, stdout, stderr io.Writer) int {
 	if len(args) == 0 {
-		fmt.Fprintln(stderr, "usage: qwenban [--version | --level N]")
-		return 1
+		return runTUI(0, stderr)
 	}
 	switch args[0] {
 	case "--version":
@@ -38,8 +37,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 			fmt.Fprintf(stderr, "invalid level %q: want 1-100\n", args[1])
 			return 1
 		}
-		fmt.Fprintln(stderr, "level playback is not implemented yet")
-		return 1
+		return runTUI(n, stderr)
 	case "--headless":
 		level, movesStr := -1, ""
 		for i := 1; i < len(args); i++ {
@@ -89,4 +87,13 @@ func run(args []string, stdout, stderr io.Writer) int {
 
 func main() {
 	os.Exit(run(os.Args[1:], os.Stdout, os.Stderr))
+}
+
+// runTUI runs the terminal frontend; an error becomes one stderr line + exit 1.
+func runTUI(startLevel int, stderr io.Writer) int {
+	if err := RunTUI(startLevel); err != nil {
+		fmt.Fprintln(stderr, err)
+		return 1
+	}
+	return 0
 }

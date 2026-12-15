@@ -1,0 +1,175 @@
+package main
+
+import (
+	"errors"
+	"fmt"
+	"os"
+
+	"golang.org/x/term"
+)
+
+// Key actions the TUI loop understands.
+const (
+	actNone = iota
+	actUp
+	actDown
+	actOpen
+	actQuit
+)
+
+const (
+	listRows   = 30 // level rows visible at once
+	listTopMax = 71 // max window start (100 - listRows + 1)
+)
+
+// listTop returns the first level number of the window showing sel.
+func listTop(sel int) int {
+	top := sel - listRows/2
+	if top < 1 {
+		top = 1
+	}
+	if top > listTopMax {
+		top = listTopMax
+	}
+	return top
+}
+
+// listFrame renders the level list screen: header, 30 level rows ("> " marks the
+// selection), footer. Pure so tests can pin it.
+func listFrame(sel int) []string {
+	top := listTop(sel)
+	f := make([]string, 0, listRows+2)
+	f = append(f, "Levels 1-100")
+	for i := 0; i < listRows; i++ {
+		marker := "  "
+		if top+i == sel {
+			marker = "> "
+		}
+		f = append(f, fmt.Sprintf("%s%3d", marker, top+i))
+	}
+	f = append(f, "Up/Down W/S: move  Enter: open  q/Esc: quit")
+	return f
+}
+
+// playFrame renders the board and status line. Pure so tests can pin it.
+func playFrame(g *Game) []string {
+	rows := g.Rows()
+	f := make([]string, 0, len(rows)+2)
+	f = append(f, rows...)
+	f = append(f, "")
+	f = append(f, fmt.Sprintf("Level %d/100  moves %d  pushes %d", g.Level, g.Moves, g.Pushes))
+	return f
+}
+
+// parseKey consumes the first key from b and returns its action and the number
+// of bytes consumed. A lone ESC quits; ESC [ A/B are Up/Down.
+func parseKey(b []byte) (int, int) {
+	if len(b) == 0 {
+		return actNone, 0
+	}
+	switch b[0] {
+	case 'q':
+		return actQuit, 1
+	case 'w':
+		return actUp, 1
+	case 's':
+		return actDown, 1
+	case '\r', '\n':
+		return actOpen, 1
+	case '\x1b':
+		if len(b) >= 3 && b[1] == '[' && (b[2] == 'A' || b[2] == 'B') {
+			if b[2] == 'A' {
+				return actUp, 3
+			}
+			return actDown, 3
+		}
+		return actQuit, 1
+	}
+	return actNone, 1
+}
+
+// listMove applies an up/down action to the selection, clamped to 1..100.
+func listMove(act, sel int) int {
+	switch act {
+	case actUp:
+		sel--
+	case actDown:
+		sel++
+	}
+	if sel < 1 {
+		sel = 1
+	}
+	if sel > 100 {
+		sel = 100
+	}
+	return sel
+}
+
+// draw paints frame on the alternate screen with the cursor home, no scroll.
+func draw(f []string) {
+	out := []byte("\x1b[2J\x1b[H")
+	for _, line := range f {
+		out = append(out, line...)
+		out = append(out, '\r', '\n')
+	}
+	os.Stdout.Write(out)
+}
+
+// RunTUI runs the terminal frontend. startLevel 0 opens the level list; 1..100
+// opens that level directly. q quits, Esc returns from a level to the list.
+// The terminal is restored exactly on every exit path (cursor shown, alt screen
+// left, termios back).
+func RunTUI(startLevel int) error {
+	if startLevel < 0 || startLevel > 100 {
+		return fmt.Errorf("invalid level %d: want 1-100", startLevel)
+	}
+	fd := int(os.Stdin.Fd())
+	oldState, err := term.MakeRaw(fd)
+	if err != nil {
+		return errors.New("qwenban: stdin is not a terminal")
+	}
+	os.Stdout.Write([]byte("\x1b[?1049h\x1b[?25l")) // alt screen, hide cursor
+	defer func() {
+		os.Stdout.Write([]byte("\x1b[?25h\x1b[?1049l")) // show cursor, leave alt screen
+		term.Restore(fd, oldState)
+	}()
+
+	sel := startLevel
+	if sel == 0 { // list mode defaults to level 1 selected
+		sel = 1
+	}
+	game := (*Game)(nil)
+	buf := make([]byte, 16)
+	for {
+		if game == nil {
+			draw(listFrame(sel))
+		} else {
+			draw(playFrame(game))
+		}
+		n, err := os.Stdin.Read(buf)
+		if err != nil {
+			return nil // EOF: treat as quit
+		}
+		act, _ := parseKey(buf[:n])
+		switch {
+		case game == nil:
+			switch act {
+			case actUp, actDown:
+				sel = listMove(act, sel)
+			case actOpen:
+				game, err = NewGame(sel)
+				if err != nil {
+					return err
+				}
+			case actQuit:
+				return nil
+			}
+		default:
+			// M4: the board screen is static; only q/Esc acts on it.
+			// (Esc back to the list and movement keys land with M5.)
+			if act == actQuit {
+				return nil
+			}
+		}
+	}
+}

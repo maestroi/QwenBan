@@ -1,5 +1,6 @@
-M3: `sh checks/m3.sh`
-$ sh checks/m3.sh
-M3 OK
+M4: `sh checks/m4.sh`
+$ sh checks/m4.sh
+play: 11 steps passed
+Level 1/100  moves 0  pushes 0
+M4 OK
 exit=0
-Test diffs all 100 embedded levels vs puzzles 0–99 of the pinned 000.txt row for row (fresh download; seen red on a corrupted reference: level 1 row 3 got/want mismatch).

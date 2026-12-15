@@ -1,9 +1,9 @@
 # ARCHITECTURE — qwenban
 
-Repo state: one Go module `qwenban` at the root — main.go/levels.go/game.go/headless.go plus levels/000.txt (pinned Boxoban, Apache-2.0) and their tests; tui.go is the next file to land (M4). Structure below is the agreed module boundary.
+Repo state: one Go module `qwenban` at the root — main.go/levels.go/game.go/headless.go/tui.go plus levels/000.txt (pinned Boxoban, Apache-2.0) and their tests; tui.go landed with M4. Structure below is the agreed module boundary.
 
 One Go module `qwenban`, one package `main` at the repo root (GOAL: `go build -o qwenban .`). Files, one job each:
-- `main.go` — flags (`--level N`, `--version`, `--headless --moves S`), one-line errors + exit 1, dispatch.
+- `main.go` — flags (`--level N`, `--version`, `--headless --moves S`), no args → level list `RunTUI(0)`, valid `--level N` → `RunTUI(N)`, one-line errors + exit 1, dispatch.
 - `levels.go` — 100 levels via `go:embed levels/000.txt` (puzzles 0–99; Apache-2.0 LICENSE beside it); parse `; N` headers.
 - `game.go` — core rules: move/push, blocked moves, undo stack, restart, solved check, moves/pushes counters. Knows nothing of screens.
 - `headless.go` — parse `l u r d` (either case, caps = push), drive Game, print board then `solved`/`not solved`.
