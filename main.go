@@ -89,6 +89,17 @@ func run(args []string, stdout, stderr io.Writer) int {
 			return 1
 		}
 		return 0
+	case "play":
+		if len(args) != 2 {
+			fmt.Fprintln(stderr, "usage: qwenban play FILE")
+			return 1
+		}
+		if _, err := ParseLevels(args[1]); err != nil {
+			fmt.Fprintln(stderr, err)
+			return 1
+		}
+		fmt.Fprintf(stderr, "%s: play is not implemented yet (level list arrives with M8)\n", args[1])
+		return 1
 	default:
 		fmt.Fprintf(stderr, "unknown flag: %s\n", args[0])
 		return 1

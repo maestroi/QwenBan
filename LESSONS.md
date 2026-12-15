@@ -4,7 +4,7 @@
 - main.go — `run()` CLI dispatch: `--version`, `--level N`, `--headless --level N --moves S`, `solve FILE`; embeds VERSION (single version source).
 - game.go — rules only, no screens: `NewGame(text)`, `Move`/`Undo`/`Restart`/`Solved`/`Rows`.
 - solver.go — `Solve(text) (moves, ok)`: A* over (boxes, player) states, `cornerDead` pruning, Manhattan `heur`; `RunSolve`/`runSolve` is the CLI wrapper.
-- xsb.go — `ParseLevels(path)`: Wiki format, blank-line separated levels, trailing padding trimmed, box==goal validated; no closed-wall check yet (M3 owns it).
+- xsb.go — `ParseLevels(path)`: Wiki format, blank-line separated levels, trailing padding trimmed; validates closed walls (`closedByWalls` flood fill from the player) and box==goal counts; every error one line naming file and level (M3 done).
 - headless.go — `RunHeadless(n, moves)`: prints board rows then `solved`/`not solved`; blocked moves are legal no-ops; prints no move/push counts.
 - tui.go — `RunTUI(startLevel)`, `parseKey`: arrows/WASD move, `u` undo, `r` restart, Enter opens, Esc back to list, `q` quits; `h` hint arrives with M7.
 - levels.go — `go:embed levels/000.txt` (`; N` headers, 100 Boxoban puzzles), `Level(n)` for n 1-100.

@@ -13,6 +13,7 @@ sources and M2 wired `solve`; M4/M5 verified green by lead run). Exit 0 = pass.
 - **solve-wiki** (M2): `go test -run 'TestSolve|TestParseLevels' .` — the M2 unit tests: the Wiki example parses to one trimmed level, `Solve` returns the documented push `R` (ACCEPTANCE.md M2, hand-derived there), the CLI path prints it with exit 0, and a corner-frozen box reports no solution. Seen red on the pre-implementation stubs (`ok=false` / not-implemented errors).
 - **m4** (M4): `sh checks/m4.sh` — the first ten unfiltered Boxoban puzzles each solve exit 0 within 30s, 10-row splits, solution non-empty `lurd` letters. (M4a's weaker `grep -q .`-only check was merged into this one, 2026-12-15.)
 - **m5** (M5): `sh checks/m5.sh` — same assertions for the first ten hard Boxoban puzzles ("seconds, not minutes" = the 30s bound).
+- **m3** (M3): `sh checks/m3.sh` — empty file, level not closed by walls, and box≠goal files each give a one-line error naming file and level, exit 1, via both `solve` and `play`, never a panic. Seen failing before the fix (`M3 FAIL: solve empty.xsb error does not name the level`); unit twin in `xsb_m3_test.go` (`go test -run TestM3 .`).
 
 Note: the pre-M1 `committed-binary` check (`./qwenban --version` on the tracked root
 binary) is gone — M1 untracked that binary (GOAL.md: never commit binaries); the
