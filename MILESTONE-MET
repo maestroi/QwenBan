@@ -1,5 +1,6 @@
-M5: `sh checks/m5.sh`
-$ sh checks/m5.sh
-play: 17 steps passed
-M5 OK
+$ sh checks/m6.sh
+play: 20 steps passed
+M6 OK
 exit=0
+$ ./verify.sh
+verify: OK
