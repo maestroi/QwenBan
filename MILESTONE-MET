@@ -1,3 +1,2 @@
-sh -c "printf 'key Enter\nwait Level 1/100\nscreen /tmp/opencode/ghost.txt\nkey q\nended 10s 0\n' | /home/openloop/.local/bin/openloop play --size 100x40 -- ./qwenban >/dev/null && ! grep -q 'Up/Down W/S' /tmp/opencode/ghost.txt"
-rc=0 (pre-fix build: rc=1, legend at capture line 32; post-fix capture lines 14-40 all blank, evidence .git/openloop-evidence/ghost.txt)
-./verify.sh -> verify: OK; checks/m1-m8 all rc=0; raw-fix \e[2J count=1; go test ok.
+$ sh -c 'g=$(git log -1 --format=%H -- GOAL.md); t=$(git log -1 --format=%H -- TRY-IT.md); test -n "$t" && { test -z "$g" || git merge-base --is-ancestor "$g" "$t"; }'
+rc=0 (TRY-IT.md committed at 52dcde2, descendant of GOAL.md's last commit 5a9f063)
