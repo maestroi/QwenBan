@@ -1,3 +1,3 @@
-M6 — `sh checks/m6.sh` → `M6 OK` (rc 0), run twice, both after commit 8528526.
-Pre-fix same command: `M6 FAIL: replay /tmp/tmp.*/wiki.xsb exit 1: unknown flag: --file` (rc 1; DIRECTION 2026-12-15, reproduced by the new unit tests: `go test -run TestM6HeadlessFile .` → 4 FAIL, all `unknown flag: --file`).
-Unit twin: `go test -run TestM6HeadlessFile .` → ok; regression: `sh verify.sh` → `verify: OK`, `go test ./...` → ok qwenban.
+sh checks/picker.sh → picker OK (rc=0); plan check: printf 'sleep 0.5\nscreen /tmp/opencode/p0.txt\nkey Down\nscreen /tmp/opencode/p1.txt\nkey q\nended\n' | openloop play --size 60x20 -- ./qwenban && grep -Eq '^ *[>]? *1 *$' p0 && ! cmp -s p0 p1 → play: 6 steps passed, PLAN-CHECK-PASS
+p0.txt opens: "Levels 1-100 / >   1 / ... / 18 / footer"; before the fix: frozen 12–30, no cursor, CHECK-FAIL
+sh verify.sh → verify: OK; sh checks/m1.sh → play: 12 steps passed / M1 OK; go test -run TestPicker . → ok
