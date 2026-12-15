@@ -9,19 +9,15 @@
 
 # Tools: qwenban (Go terminal Sokoban)
 
-## Repo state (read before the first increment)
-- This branch (`openloop/2026-12-15-*`) was bootstrapped from docs-only `main`: GOAL.md (the new
-  solver/hints/level-files/progress goal), `goals/01-*/` (archive of the finished game goal),
-  REFERENCES.md, .gitignore, and a committed `qwenban` binary (added by the goal bootstrap commit
-  0c82495 — GOAL.md says never commit binaries; it is tracked, so overwriting it dirties the tree).
-- The finished game source (v0.1.0, Go) lives on branch `openloop/bench-2026-12-15-1500`
-  (open PR https://github.com/maestroi/QwenBan/pull/1, NOT merged): main.go, game.go, headless.go,
-  levels.go, tui.go + *_test.go, levels/000.txt + LICENSE, checks/m1.sh…m9.sh,
-  .github/workflows/{ci,release}.yml, VERSION, CHANGELOG.md, README.md, ARCHITECTURE.md, TRY-IT.md.
-- GOAL.md assumes the game already exists ("everything the game does today keeps working"), so the
-  first increments must bring that code onto this branch (merge/cherry-pick from the bench branch);
-  nothing else in the repo builds today. verify.sh passes in the source-free state and gates for
-  real once Go files land.
+## Repo state (updated after M1)
+- M1 merged the v0.1.0 game source from `openloop/bench-2026-12-15-1500` onto this branch:
+  main.go, game.go, headless.go, levels.go, tui.go + *_test.go, levels/000.txt + LICENSE,
+  go.mod/go.sum, VERSION, CHANGELOG.md, README.md, TRY-IT.md, .github/workflows/{ci,release}.yml.
+  The branch keeps its own 0.2.0 docs (GOAL.md, PLAN.md, ARCHITECTURE.md, CHECKS.md, …) and its
+  checks/m1.sh…m10.sh; the prior goal's checks are archived under
+  `goals/01-qwenban-a-sokoban-game-written/checks/` (historical, not run).
+- The committed root `qwenban` binary is untracked (`/qwenban` in .gitignore); rebuild with
+  `go build -o qwenban .` and the tree stays clean. verify.sh is now the real gate.
 
 ## Language / stack
 - Go, toolchain go1.27.0 linux/amd64 (`/usr/local/go/bin`); go.mod says `go 1.27` — older toolchains
