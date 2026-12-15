@@ -1,0 +1,2 @@
+# Plan archive (finished increments moved out of PLAN.md)
+- [x] [checks] Check script for every ACCEPTANCE milestone — checks/m1.sh … checks/m9.sh, one small script each, exiting 0 exactly when its milestone is met and failing until then; they test the product, never PLAN.md or the loop's own files (check: sh -c 'ls checks/m1.sh checks/m2.sh checks/m3.sh checks/m4.sh checks/m5.sh checks/m6.sh checks/m7.sh checks/m8.sh checks/m9.sh')
