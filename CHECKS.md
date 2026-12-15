@@ -1,7 +1,7 @@
 # CHECKS — qwenban 0.2.0
 
-Ground-truth checks that pass right now (2026-12-15, after M1 merged the v0.1.0
-sources and M2 wired `solve`; M4/M5 verified green by lead run). Exit 0 = pass.
+Ground-truth checks that pass right now (2026-12-15, 3rd lead run: M1–M6 all green;
+m7–m10 red on unimplemented features and not listed). Exit 0 = pass.
 
 - **verify-gate** (M1): `sh verify.sh` — prints `verify: OK`; now the real gate
   (gofmt, go vet, build-to-temp, go test ./...) since the Go sources are on this branch.
@@ -11,9 +11,12 @@ sources and M2 wired `solve`; M4/M5 verified green by lead run). Exit 0 = pass.
   Seen failing before the merge (`M1 FAIL: go build`).
 - **boxoban-inputs** (M4, M5): `sh -c 'for f in README.md unfiltered/test/000.txt hard/000.txt; do curl -fsS https://raw.githubusercontent.com/google-deepmind/boxoban-levels/78011d8c86ad423bfb2e1005012393b4c3c24409/$f | head -2 || exit 1; done'` — the pinned Boxoban files are reachable and in the right format ("# Boxoban" README, `; 0` headers, `##########` wall rows).
 - **solve-wiki** (M2): `go test -run 'TestSolve|TestParseLevels' .` — the M2 unit tests: the Wiki example parses to one trimmed level, `Solve` returns the documented push `R` (ACCEPTANCE.md M2, hand-derived there), the CLI path prints it with exit 0, and a corner-frozen box reports no solution. Seen red on the pre-implementation stubs (`ok=false` / not-implemented errors).
+- **m2** (M2): `sh checks/m2.sh` — the CLI end to end: `solve` on the Wiki example file prints `R`, exit 0.
 - **m4** (M4): `sh checks/m4.sh` — the first ten unfiltered Boxoban puzzles each solve exit 0 within 30s, 10-row splits, solution non-empty `lurd` letters. (M4a's weaker `grep -q .`-only check was merged into this one, 2026-12-15.)
 - **m5** (M5): `sh checks/m5.sh` — same assertions for the first ten hard Boxoban puzzles ("seconds, not minutes" = the 30s bound).
-  Weakness note: m4/m5 prove speed and letter shape, not that a printed solution is correct — replay correctness is owned by m6 (unchecked, next); do not read m4/m5 green as proof the solutions work.
+  Weakness note: m4/m5 alone prove speed and letter shape, not that a printed solution is correct —
+  replay correctness is owned by m6 (green 2026-12-15: every solution of both sets replays to `solved`),
+  so read m4/m5 green together with m6, not alone.
 - **m3** (M3): `sh checks/m3.sh` — empty file, level not closed by walls, and box≠goal files each give a one-line error naming file and level, exit 1, via both `solve` and `play`, never a panic. Seen failing before the fix (`M3 FAIL: solve empty.xsb error does not name the level`); unit twin in `xsb_m3_test.go` (`go test -run TestM3 .`).
 - **m6** (M6): `sh checks/m6.sh` — every printed solution replays to a last line of exactly `solved` through the rules engine: the Wiki example, the first ten unfiltered and ten hard Boxoban puzzles via `--headless --file FILE --moves SOL`, and built-in levels 1–10 via `--headless --level N --moves SOL`. Seen failing before the fix (`M6 FAIL: replay .../wiki.xsb exit 1: unknown flag: --file`); unit twin in `headless_m6_file_test.go` (`go test -run TestM6HeadlessFile .`).
 
