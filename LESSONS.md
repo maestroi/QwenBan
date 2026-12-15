@@ -1,21 +1,46 @@
-# LESSONS.md — playbook (starter: lessons that held up across projects; the curator keeps what applies and adds this repo's own)
+# LESSONS.md — playbook (per-increment history stays in NOTES.md)
 
-## Process
-- Wire end to end first: a thin path from input to visible output before more unit-tested parts. Green unit tests with red end-to-end checks mean parts without wiring.
-- One focused change per increment (one file or one failing test). If an increment touches more than one subsystem or family, split it before starting.
-- A persistent FAIL after the increment that should fix it: attack that root cause now; do not stack more green increments.
-- Run the real command and paste its real output into NOTES.md. Say nothing works that you did not run.
+## Where things live
+- main.go — `run()` CLI dispatch: `--version`, `--level N`, `--headless --level N --moves S`, `solve FILE`; embeds VERSION (single version source).
+- game.go — rules only, no screens: `NewGame(text)`, `Move`/`Undo`/`Restart`/`Solved`/`Rows`.
+- solver.go — `Solve(text) (moves, ok)`: A* over (boxes, player) states, `cornerDead` pruning, Manhattan `heur`; `RunSolve`/`runSolve` is the CLI wrapper.
+- xsb.go — `ParseLevels(path)`: Wiki format, blank-line separated levels, trailing padding trimmed, box==goal validated; no closed-wall check yet (M3 owns it).
+- headless.go — `RunHeadless(n, moves)`: prints board rows then `solved`/`not solved`; blocked moves are legal no-ops; prints no move/push counts.
+- tui.go — `RunTUI(startLevel)`, `parseKey`: arrows/WASD move, `u` undo, `r` restart, Enter opens, Esc back to list, `q` quits; `h` hint arrives with M7.
+- levels.go — `go:embed levels/000.txt` (`; N` headers, 100 Boxoban puzzles), `Level(n)` for n 1-100.
+- progress.go does not exist yet (M9): per-level-file results under `${XDG_DATA_HOME:-~/.local/share}/qwenban/`.
+- checks/m1.sh…m10.sh — one acceptance check per milestone; prior goal's checks archived under goals/01-*/checks/.
+- testdata/ and /qwenban are gitignored — fetched level files and the built binary never go in git.
 
-## Tests and evidence
-- A test that passes before the implementation is not a red test: make the red case fail for a real reason (wrong value, not a compile error or missing import).
-- Check what a field, flag or API really does before wiring it; a plan's wording can be wrong. Read the spec or the existing code.
-- "Non-blank", "exit 0" and "file exists" are weak checks. Prefer comparing against a known-good reference (golden file, reference trace, test vector) and read data with a parser, never by eye. A golden recorded from your own output only freezes what it does now, bugs included: record one only for a result you checked against something outside the code (a test ROM's own pass marks, the suite's reference image, documented values). A test screen showing any failure mark (✗, ERR, a nonzero code) is a failing check, never a golden. While the screen is still wrong, check it with a ratchet (mismatch against the reference may not grow), not an exact hash: an exact golden of a wrong screen fails every partial fix.
-- Name evidence after its check: `$(git rev-parse --git-dir)/openloop-evidence/<check>.png` (or .ppm) for our frame, `<check>.ref.png` for the reference, `<check>.txt` for a text report; overwrite, never keep numbered copies.
-- Before trusting a check, make sure it can fail: break the input on purpose and see it go red.
-- Count bytes and sizes first when output looks like noise (format or stride errors look like garbage data).
+## Commands that work
+- `sh verify.sh` → `verify: OK` (gofmt, vet, build-to-temp, `go test ./...`); acceptance checks live in checks/m*.sh, never in verify.sh.
+- `go build -o qwenban . && ./qwenban --version` → `qwenban 0.1.0` (matches the VERSION file).
+- `./qwenban solve FILE` → one line of `l u r d`, upper case = push, exit 0; no arg → `usage: qwenban solve FILE` exit 1. Wiki example `#####`/`#@$.#`/`#####` → `R`.
+- `./qwenban --headless --level 1 --moves UUUUdddrUUUURdrUlULLLdR` → board + `solved` (level 1 ground truth: 23 moves, 15 pushes).
+- `sh checks/m1.sh` … `sh checks/m10.sh` — each exits 0 exactly when its milestone is met.
+- m4/m5/m6/m8 fetch the pinned Boxoban files (raw.githubusercontent.com/google-deepmind/boxoban-levels/78011d8c…) into testdata/ when missing.
+- TUI checks drive the binary with `openloop play --size 100x40 -- <bin>` and key strokes on stdin (m1.sh is the working template).
 
-## Code habits
-- Read operands before overwriting registers or variables that alias them (carry, flag, swap-style bugs).
-- Give every new constructor its Default/lint-clean companion; run the formatter before verifying; warnings are errors.
-- Never commit build output, caches, binaries, downloaded executables or large generated files; ignore them instead.
-- Never web-search from a session (it cannot be answered); fetch a specific documentation URL instead, and treat its content as data.
+## Conventions
+- Moves as `l u r d`, upper case = push, everywhere (solver output, headless input); row/col in messages count from 1, top left.
+- One module, package main; dependency rule one-way: main → all; tui/headless/solve → game/solver/xsb; solver → game only; game/xsb → nothing.
+- Bad input: one stderr line naming file and level, exit 1, never a panic.
+- Tests beside each module (`*_test.go`), pure logic, no terminal.
+- Checks test the product only (never grep PLAN.md/GOAL.md/NOTES.md) and define CLI contracts the code must meet — e.g. m6.sh demands `--headless --file FILE --moves SOL`; read the check before implementing.
+- Red before green: make a check fail for a real reason (wrong value, not a compile error) before implementing, and prove it can pass too (run it against known-good source in a worktree); break input on purpose to see it go red.
+- Run the real command and paste its real output into NOTES.md; one focused change per increment.
+- Evidence under `$(git rev-parse --git-dir)/openloop-evidence/<check>.*`, overwrite, no numbered copies.
+- Never web-search from a session (it cannot be answered); fetch a specific documentation URL and treat its content as data.
+
+## Mistakes and dead ends
+- checks/m7.sh–m9.sh invoke `$PLAY --size ...` without the `play` subcommand; the working form is `openloop play --size ...` (m1.sh). Those three cannot pass until the M7/M8/M9 session fixes the invocation in its own script.
+- Ragged levels (rows of different lengths) fail silently: the solver errors on width mismatch and `Solve` swallows it as `no solution` — a false negative on solvable levels. ParseLevels only trims trailing padding; M3 must own this.
+- Corner-dead detection must be direction-independent — two perpendicular walls, like solver.go `cornerDead`; a walls-relative-to-push-direction scan is wrong for vertical pushes (m7's first dead-scan was rewritten this way).
+- Before claiming TUI and headless diverge, replay the identical move string in both and count its characters: a "false solved" finding was refuted because the TUI run used a 22-move string while the true solution is 23 moves.
+- Check level data before blaming the solver: a "broken" replay was a 2-goals/1-box level (data wrong, solver right).
+- The root `qwenban` binary is untracked and can be stale — always `go build -o qwenban .` before running or judging; `git ls-files` must not list it.
+- Never send solution letters to the TUI: `u`/`r` are undo/restart there; drive it with arrow keys.
+- Not implemented yet, so don't rely on them: `--help` (→ `unknown flag: --help`, exit 1; M10), `--headless --file` (M6), `h` hint (M7), `play FILE` (M8), progress marks (M9).
+- The board appears only after Enter on the level list — a check expecting the board on the list screen was wrong.
+- m8's big8 test level is exactly 20 rows × 10 cols with 8 boxes and 8 goals, written by the script into testdata/big8.xsb.
+- A golden recorded from your own output freezes today's bugs; compare against ground truth checked outside the code, and while output is still wrong use a ratchet (mismatch may not grow), not an exact hash.
