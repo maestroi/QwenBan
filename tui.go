@@ -288,8 +288,10 @@ func pumpKeys(r io.Reader, out chan []byte) {
 // eventLoop draws the current screen (list when game is nil, else the board),
 // padded to the terminal height so each screen erases the rows below it in
 // place, then waits for a key or a terminal resize; a resize redraws in place
-// (M8). sel is the list selection and game the open level. It returns on quit
-// (q, or Esc from the list) or stdin EOF; a NewGame error propagates.
+// (M8). Each stdin read is drained key by key (parseKey's consumed count) so
+// every complete sequence in a batched read applies before the next draw. sel
+// is the list selection and game the open level. It returns on quit (q, or Esc
+// from the list) or stdin EOF; a NewGame error propagates.
 func eventLoop(sel int, game *Game, keys <-chan []byte, resized <-chan struct{}, height int, draw func(f []string)) error {
 	for {
 		if game == nil {
@@ -302,36 +304,43 @@ func eventLoop(sel int, game *Game, keys <-chan []byte, resized <-chan struct{},
 			if !ok {
 				return nil // EOF: treat as quit
 			}
-			act, _ := parseKey(b)
-			switch {
-			case game == nil:
-				switch act {
-				case actUp, actDown:
-					sel = listMove(act, sel)
-				case actOpen:
-					g := newBuiltInGame(sel)
-					if g == nil {
-						return fmt.Errorf("level %d: cannot open", sel)
+			// Drain: one stdin read can hold several complete key
+			// sequences (fast input, arrow auto-repeat); apply every one
+			// by parseKey's consumed count before the next draw, so no
+			// key is dropped (pre-fix: only the first sequence applied).
+			for len(b) > 0 {
+				act, n := parseKey(b)
+				b = b[n:]
+				switch {
+				case game == nil:
+					switch act {
+					case actUp, actDown:
+						sel = listMove(act, sel)
+					case actOpen:
+						g := newBuiltInGame(sel)
+						if g == nil {
+							return fmt.Errorf("level %d: cannot open", sel)
+						}
+						game = g
+					case actQuit, actBack:
+						return nil
 					}
-					game = g
-				case actQuit, actBack:
-					return nil
-				}
-			default:
-				switch act {
-				case actQuit:
-					return nil
-				case actOpen:
-					game = playEnterTarget(game) // solved: next level (nil = list)
-				case actBack:
-					game = nil // Esc returns to the level list
-				case actUndo:
-					game.Undo()
-				case actRestart:
-					game.Restart()
 				default:
-					if d, ok := playDir(act); ok {
-						game.Move(d)
+					switch act {
+					case actQuit:
+						return nil
+					case actOpen:
+						game = playEnterTarget(game) // solved: next level (nil = list)
+					case actBack:
+						game = nil // Esc returns to the level list
+					case actUndo:
+						game.Undo()
+					case actRestart:
+						game.Restart()
+					default:
+						if d, ok := playDir(act); ok {
+							game.Move(d)
+						}
 					}
 				}
 			}
