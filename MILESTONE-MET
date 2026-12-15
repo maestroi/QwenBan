@@ -1,6 +1,7 @@
-M1: v0.1.0 game runs on this branch (merged from openloop/bench-2026-12-15-1500, root binary untracked)
-$ sh checks/m1.sh
-play: 12 steps passed
-M1 OK
-$ sh verify.sh | tail -1
+M2: qwenban solve finds the push for the Wiki example (main dispatch -> xsb parse -> solver A*)
+$ sh checks/m2.sh
+M2 OK
+$ ./verify.sh | tail -1
 verify: OK
+$ go test -run 'TestSolve|TestParseLevels' .
+ok  	qwenban	0.004s

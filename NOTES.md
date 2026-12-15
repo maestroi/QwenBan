@@ -26,3 +26,11 @@
   `sh checks/m1.sh` → `play: 12 steps passed` / `M1 OK`. Dead end: none — the merge conflicts were
   all add/add doc pairs with one obvious owner each.
 - [qa] QA-PASS M1 (2026-12-15) | - `sh verify.sh` → `verify: OK` rc=0; `go build -o qwenban . && ./qwenban --version` → `qwenban 0.1.0`, `git status --porcelain` empty, `git ls-files` has no `qwenban` (untracked, `/qwenban` in .gitignore); merge bfa37ee (parent d8db112 = bench tip) and game/tui/main/headless/levels sources identical to openloop/bench-2026-12-15-1500 (empty diff). | - `sh checks/m1.sh` → `play: 12 steps passed` / `M1 OK`; pre-merge red claim consistent: b4f0316 has 0 .go files and the binary tracked; prior goal's checks archived under goals/01-*/checks/. | - Own openloop play run (15 steps, rc=0): list `Levels 1-100` numbered → Enter → board of `#` walls with $/. and legend fills the screen; Up → moves 1, WASD w → moves 2, u → moves 1, r → moves 0, Esc → back to list, q → ended 0; raw `script` capture shows exactly one \e[2J (entry only, no flicker). ACCEPTANCE M1 fully met by real output; M2–M10 not in this milestone. | - Note (not a fail): my first run pressed Down on level 1 where a wall blocks it — moves stayed 0, correct behaviour, my key choice was wrong.
+- [M2] Wired `solve FILE`: main dispatch → xsb.go ParseLevels (blank-line levels, trailing padding
+  trimmed, box=goal counts) → solver.go A* over (boxes, player) states, corner-deadlock pruning,
+  moves lowercase=walk/uppercase=push; game.go NewGame now builds from level text (rectangular, any
+  size) per ARCHITECTURE, headless/tui stamp g.Level for built-ins. Evidence: pre-impl `sh
+  checks/m2.sh` → `M2 FAIL: solve exit 1 ... unknown flag: solve`; stub red `go test` → 5 fails
+  (ok=false / not-implemented); post: `M2 OK`, `verify: OK`, `ok qwenban 0.004s`. Dead ends: first
+  replay-test level had 2 goals/1 box (solver right, data wrong); `'*'` duplicate switch case in
+  xsb (compile) — fixed. Closed-wall validation left for M3 per plan.
