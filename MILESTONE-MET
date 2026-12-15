@@ -1,4 +1,5 @@
-$ sh checks/m2.sh
-M2 OK
-$ ./verify.sh 2>&1 | tail -1
-verify: OK
+M3: `sh checks/m3.sh`
+$ sh checks/m3.sh
+M3 OK
+exit=0
+Test diffs all 100 embedded levels vs puzzles 0–99 of the pinned 000.txt row for row (fresh download; seen red on a corrupted reference: level 1 row 3 got/want mismatch).
