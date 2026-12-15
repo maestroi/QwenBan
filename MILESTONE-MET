@@ -1,3 +1,0 @@
-check: sh -c "printf 'w' | timeout 3 script -q -c './qwenban --level 1' /tmp/opencode/raw-fix.txt >/dev/null 2>&1; test \"$(grep -c $'\e\[2J' /tmp/opencode/raw-fix.txt)\" -eq 1"
-real output: rc=0 (run2/run3; first post-fix run read the stale pre-fix capture — bash expands $(grep -c) before script runs, see NOTES)
-grep -c $'\e\[2J' /tmp/opencode/raw-fix.txt -> 1 (every regenerated capture: entry clear only; redraws are \e[H + rows + \e[K)
