@@ -1,2 +1,0 @@
-$ sh -c 'g=$(git log -1 --format=%H -- GOAL.md); t=$(git log -1 --format=%H -- TRY-IT.md); test -n "$t" && { test -z "$g" || git merge-base --is-ancestor "$g" "$t"; }'
-rc=0 (TRY-IT.md committed at 52dcde2, descendant of GOAL.md's last commit 5a9f063)
