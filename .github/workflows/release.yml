@@ -1,0 +1,64 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout (fresh clone of the tag)
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.27'
+
+      - name: Tag matches the VERSION manifest
+        run: |
+          set -eu
+          version="$(cat VERSION)"
+          tag="${GITHUB_REF_NAME#v}"
+          if [ "$tag" != "$version" ]; then
+            echo "tag $GITHUB_REF_NAME does not match VERSION ($version)" >&2
+            exit 1
+          fi
+
+      - name: go build linux amd64 from the fresh clone
+        env:
+          GOOS: linux
+          GOARCH: amd64
+        run: |
+          set -eu
+          go build -o qwenban-linux-amd64 .
+          ./qwenban-linux-amd64 --version
+
+      - name: CHANGELOG section as release notes
+        run: |
+          set -eu
+          version="$(cat VERSION)"
+          awk -v h="## $version" '
+            $0 == h { inside = 1; next }
+            inside && /^## / { inside = 0 }
+            inside { print }
+          ' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+          if [ ! -s "$RUNNER_TEMP/notes.md" ]; then
+            echo "CHANGELOG.md has no '## $version' section" >&2
+            exit 1
+          fi
+
+      - name: Publish the GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          gh release create "$GITHUB_REF_NAME" \
+            --title "$GITHUB_REF_NAME" \
+            --notes-file "$RUNNER_TEMP/notes.md" \
+            qwenban-linux-amd64
