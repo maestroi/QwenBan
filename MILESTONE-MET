@@ -1,11 +1,5 @@
-$ sh -c 'ls checks/m1.sh checks/m2.sh checks/m3.sh checks/m4.sh checks/m5.sh checks/m6.sh checks/m7.sh checks/m8.sh checks/m9.sh'
-checks/m1.sh
-checks/m2.sh
-checks/m3.sh
-checks/m4.sh
-checks/m5.sh
-checks/m6.sh
-checks/m7.sh
-checks/m8.sh
-checks/m9.sh
-exit=0
+$ go build -o /tmp/qb . && /tmp/qb --version; /tmp/qb --bogus; echo "exit=$?"; sh checks/m1.sh
+qwenban 0.1.0
+unknown flag: --bogus
+exit=1
+M1 OK
