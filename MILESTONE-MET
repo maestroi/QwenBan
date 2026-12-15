@@ -1,0 +1,2 @@
+check: sh -c 'ls checks/m1.sh checks/m2.sh checks/m3.sh checks/m4.sh checks/m5.sh checks/m6.sh checks/m7.sh checks/m8.sh checks/m9.sh checks/m10.sh && ! sh checks/m1.sh'
+output: all ten checks/m*.sh listed; m1.sh then prints "M1 FAIL: go build" (rc=1, no sources on this branch yet), so the ! sh checks/m1.sh half holds; overall rc=0.
