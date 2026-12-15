@@ -59,10 +59,15 @@ func listFrame(sel int) []string {
 	return f
 }
 
-// playFrame renders the board and status line. Pure so tests can pin it.
+// playKeyLegend is GOAL.md's key legend, shown on the play screen the way the
+// list screen shows its keys (a footer line under the status).
+const playKeyLegend = "arrows/WASD move  u undo  r restart  Esc list  q quit"
+
+// playFrame renders the board, status line and GOAL's key legend. Pure so
+// tests can pin it.
 func playFrame(g *Game) []string {
 	rows := g.Rows()
-	f := make([]string, 0, len(rows)+2)
+	f := make([]string, 0, len(rows)+3)
 	f = append(f, rows...)
 	f = append(f, "")
 	if g.Solved() {
@@ -70,6 +75,7 @@ func playFrame(g *Game) []string {
 	} else {
 		f = append(f, fmt.Sprintf("Level %d/100  moves %d  pushes %d", g.Level, g.Moves, g.Pushes))
 	}
+	f = append(f, playKeyLegend)
 	return f
 }
 

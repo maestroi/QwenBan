@@ -13,8 +13,8 @@ import "testing"
 func TestM7SolvedStatusHasEnterHint(t *testing.T) {
 	g := playedGame(t) // solves level 1: 23 moves, 15 pushes
 	want := "Solved in 23 moves, 15 pushes. Enter: next level"
-	if got := playFrame(g)[len(playFrame(g))-1]; got != want {
-		t.Errorf("solved status = %q, want %q", got, want)
+	if got := playFrame(g); !containsLine(got, want) {
+		t.Errorf("solved status %q not in frame %q", want, got)
 	}
 }
 

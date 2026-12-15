@@ -81,8 +81,8 @@ func TestPlayFrame(t *testing.T) {
 	}
 	f := playFrame(g)
 	want := "Level 1/100  moves 0  pushes 0"
-	if f[len(f)-1] != want {
-		t.Errorf("status = %q, want %q", f[len(f)-1], want)
+	if !containsLine(f, want) {
+		t.Errorf("status %q not in playFrame: %q", want, f)
 	}
 	for _, row := range []string{"##########", "###    . #", "#####@####"} {
 		found := false

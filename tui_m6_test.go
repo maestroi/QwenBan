@@ -66,8 +66,8 @@ func TestM6SolvedStatus(t *testing.T) {
 	// Re-recorded for M7: GOAL.md's solved line is "Solved in M moves, P
 	// pushes. Enter: next level" (M6 pinned the counters-only form).
 	want := "Solved in 23 moves, 15 pushes. Enter: next level"
-	if got := f[len(f)-1]; got != want {
-		t.Errorf("solved status = %q, want %q", got, want)
+	if !containsLine(f, want) {
+		t.Errorf("solved status %q not in frame %q", want, f)
 	}
 }
 
@@ -81,8 +81,8 @@ func TestM6UndoAndRestartAfterSolved(t *testing.T) {
 		t.Errorf("after undo: moves %d pushes %d, want 22/14", g.Moves, g.Pushes)
 	}
 	want := "Level 1/100  moves 22  pushes 14"
-	if f := playFrame(g); f[len(f)-1] != want {
-		t.Errorf("status after undo = %q, want %q", f[len(f)-1], want)
+	if f := playFrame(g); !containsLine(f, want) {
+		t.Errorf("status after undo %q not in frame %q", want, f)
 	}
 	g.Restart()
 	if g.Moves != 0 || g.Pushes != 0 || g.Solved() {
