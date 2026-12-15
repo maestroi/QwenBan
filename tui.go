@@ -13,8 +13,11 @@ const (
 	actNone = iota
 	actUp
 	actDown
+	actLeft
+	actRight
 	actOpen
 	actQuit
+	actBack
 )
 
 const (
@@ -62,7 +65,8 @@ func playFrame(g *Game) []string {
 }
 
 // parseKey consumes the first key from b and returns its action and the number
-// of bytes consumed. A lone ESC quits; ESC [ A/B are Up/Down.
+// of bytes consumed. WASD and ESC [ A/B/C/D map to up/down/left/right; a lone
+// ESC is actBack (quit from the list, back to the list from a level).
 func parseKey(b []byte) (int, int) {
 	if len(b) == 0 {
 		return actNone, 0
@@ -74,18 +78,44 @@ func parseKey(b []byte) (int, int) {
 		return actUp, 1
 	case 's':
 		return actDown, 1
+	case 'a':
+		return actLeft, 1
+	case 'd':
+		return actRight, 1
 	case '\r', '\n':
 		return actOpen, 1
 	case '\x1b':
-		if len(b) >= 3 && b[1] == '[' && (b[2] == 'A' || b[2] == 'B') {
-			if b[2] == 'A' {
+		if len(b) >= 3 && b[1] == '[' {
+			switch b[2] {
+			case 'A':
 				return actUp, 3
+			case 'B':
+				return actDown, 3
+			case 'C':
+				return actRight, 3
+			case 'D':
+				return actLeft, 3
 			}
-			return actDown, 3
 		}
-		return actQuit, 1
+		return actBack, 1
 	}
 	return actNone, 1
+}
+
+// playDir maps a parsed action to a board direction; ok is false for actions
+// that are not moves (none, open, quit, back).
+func playDir(act int) (Direction, bool) {
+	switch act {
+	case actUp:
+		return DirUp, true
+	case actDown:
+		return DirDown, true
+	case actLeft:
+		return DirLeft, true
+	case actRight:
+		return DirRight, true
+	}
+	return DirLeft, false
 }
 
 // listMove applies an up/down action to the selection, clamped to 1..100.
@@ -161,14 +191,19 @@ func RunTUI(startLevel int) error {
 				if err != nil {
 					return err
 				}
-			case actQuit:
+			case actQuit, actBack:
 				return nil
 			}
 		default:
-			// M4: the board screen is static; only q/Esc acts on it.
-			// (Esc back to the list and movement keys land with M5.)
-			if act == actQuit {
+			switch act {
+			case actQuit:
 				return nil
+			case actBack:
+				game = nil // Esc returns to the level list
+			default:
+				if d, ok := playDir(act); ok {
+					game.Move(d)
+				}
 			}
 		}
 	}

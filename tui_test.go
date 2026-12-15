@@ -48,7 +48,7 @@ func TestListKeys(t *testing.T) {
 		{"\r", actOpen, 1}, // Enter
 		{"\n", actOpen, 1},
 		{"q", actQuit, 1},
-		{"\x1b", actQuit, 1}, // lone Esc
+		{"\x1b", actBack, 1}, // lone Esc: quit from list, back from a level
 		{"x", actNone, 1},
 	}
 	for _, c := range cases {
