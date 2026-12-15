@@ -3,7 +3,10 @@ package main
 import (
 	"errors"
 	"fmt"
+	"io"
 	"os"
+	"os/signal"
+	"syscall"
 
 	"golang.org/x/term"
 )
@@ -179,13 +182,101 @@ func draw(f []string) {
 	os.Stdout.Write(out)
 }
 
+// startGame returns the game a TUI start level opens with: nil for list mode
+// (0), or a fresh game for levels 1..100 — direct start (M8). Invalid levels
+// give NewGame's one-line error.
+func startGame(startLevel int) (*Game, error) {
+	if startLevel == 0 {
+		return nil, nil
+	}
+	return NewGame(startLevel)
+}
+
+// pumpKeys forwards stdin reads to out as events (each read copied, so events
+// never alias the reader buffer) and closes out on EOF or error.
+func pumpKeys(r io.Reader, out chan []byte) {
+	buf := make([]byte, 16)
+	for {
+		n, err := r.Read(buf)
+		if n > 0 {
+			b := make([]byte, n)
+			copy(b, buf[:n])
+			out <- b
+		}
+		if err != nil {
+			close(out)
+			return
+		}
+	}
+}
+
+// eventLoop draws the current screen (list when game is nil, else the board),
+// then waits for a key or a terminal resize; a resize redraws in place (M8).
+// sel is the list selection and game the open level. It returns on quit
+// (q, or Esc from the list) or stdin EOF; a NewGame error propagates.
+func eventLoop(sel int, game *Game, keys <-chan []byte, resized <-chan struct{}, draw func(f []string)) error {
+	for {
+		if game == nil {
+			draw(listFrame(sel))
+		} else {
+			draw(playFrame(game))
+		}
+		select {
+		case b, ok := <-keys:
+			if !ok {
+				return nil // EOF: treat as quit
+			}
+			act, _ := parseKey(b)
+			switch {
+			case game == nil:
+				switch act {
+				case actUp, actDown:
+					sel = listMove(act, sel)
+				case actOpen:
+					g, err := NewGame(sel)
+					if err != nil {
+						return err
+					}
+					game = g
+				case actQuit, actBack:
+					return nil
+				}
+			default:
+				switch act {
+				case actQuit:
+					return nil
+				case actOpen:
+					game = playEnterTarget(game) // solved: next level (nil = list)
+				case actBack:
+					game = nil // Esc returns to the level list
+				case actUndo:
+					game.Undo()
+				case actRestart:
+					game.Restart()
+				default:
+					if d, ok := playDir(act); ok {
+						game.Move(d)
+					}
+				}
+			}
+		case <-resized:
+			// Terminal resized: loop back and redraw the screen in place.
+		}
+	}
+}
+
 // RunTUI runs the terminal frontend. startLevel 0 opens the level list; 1..100
-// opens that level directly. q quits, Esc returns from a level to the list.
-// The terminal is restored exactly on every exit path (cursor shown, alt screen
-// left, termios back).
+// opens that level directly (M8). q quits, Esc returns from a level to the
+// list, and a terminal resize redraws the screen in place. The terminal is
+// restored exactly on every exit path (cursor shown, alt screen left, termios
+// back).
 func RunTUI(startLevel int) error {
 	if startLevel < 0 || startLevel > 100 {
 		return fmt.Errorf("invalid level %d: want 1-100", startLevel)
+	}
+	game, err := startGame(startLevel)
+	if err != nil {
+		return err
 	}
 	fd := int(os.Stdin.Fd())
 	oldState, err := term.MakeRaw(fd)
@@ -202,49 +293,23 @@ func RunTUI(startLevel int) error {
 	if sel == 0 { // list mode defaults to level 1 selected
 		sel = 1
 	}
-	game := (*Game)(nil)
-	buf := make([]byte, 16)
-	for {
-		if game == nil {
-			draw(listFrame(sel))
-		} else {
-			draw(playFrame(game))
-		}
-		n, err := os.Stdin.Read(buf)
-		if err != nil {
-			return nil // EOF: treat as quit
-		}
-		act, _ := parseKey(buf[:n])
-		switch {
-		case game == nil:
-			switch act {
-			case actUp, actDown:
-				sel = listMove(act, sel)
-			case actOpen:
-				game, err = NewGame(sel)
-				if err != nil {
-					return err
-				}
-			case actQuit, actBack:
-				return nil
-			}
-		default:
-			switch act {
-			case actQuit:
-				return nil
-			case actOpen:
-				game = playEnterTarget(game) // solved: next level (nil = list)
-			case actBack:
-				game = nil // Esc returns to the level list
-			case actUndo:
-				game.Undo()
-			case actRestart:
-				game.Restart()
+
+	// Keys are read on their own goroutine so a resize signal can wake the
+	// loop; pending SIGWINCHes coalesce into one redraw.
+	keys := make(chan []byte, 16)
+	go pumpKeys(os.Stdin, keys)
+	resized := make(chan struct{}, 1)
+	sig := make(chan os.Signal, 1)
+	signal.Notify(sig, syscall.SIGWINCH)
+	defer signal.Stop(sig)
+	go func() {
+		for range sig {
+			select {
+			case resized <- struct{}{}:
 			default:
-				if d, ok := playDir(act); ok {
-					game.Move(d)
-				}
 			}
 		}
-	}
+	}()
+
+	return eventLoop(sel, game, keys, resized, draw)
 }
