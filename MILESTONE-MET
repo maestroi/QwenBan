@@ -1,5 +1,4 @@
-$ go build -o /tmp/qb . && /tmp/qb --version; /tmp/qb --bogus; echo "exit=$?"; sh checks/m1.sh
-qwenban 0.1.0
-unknown flag: --bogus
-exit=1
-M1 OK
+$ sh checks/m2.sh
+M2 OK
+$ ./verify.sh 2>&1 | tail -1
+verify: OK

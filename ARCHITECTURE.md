@@ -1,6 +1,6 @@
 # ARCHITECTURE — qwenban
 
-Repo state: docs only (GOAL/ACCEPTANCE/TOOLS/REFERENCES/verify.sh/.gitignore); no .go files, no go.mod, no level data. Nothing to change — this is the structure for the first code.
+Repo state: one Go module `qwenban` at the root — main.go/levels.go/game.go/headless.go plus levels/000.txt (pinned Boxoban, Apache-2.0) and their tests; tui.go is the next file to land (M4). Structure below is the agreed module boundary.
 
 One Go module `qwenban`, one package `main` at the repo root (GOAL: `go build -o qwenban .`). Files, one job each:
 - `main.go` — flags (`--level N`, `--version`, `--headless --moves S`), one-line errors + exit 1, dispatch.
