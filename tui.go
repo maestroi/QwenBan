@@ -18,6 +18,8 @@ const (
 	actOpen
 	actQuit
 	actBack
+	actUndo
+	actRestart
 )
 
 const (
@@ -60,13 +62,18 @@ func playFrame(g *Game) []string {
 	f := make([]string, 0, len(rows)+2)
 	f = append(f, rows...)
 	f = append(f, "")
-	f = append(f, fmt.Sprintf("Level %d/100  moves %d  pushes %d", g.Level, g.Moves, g.Pushes))
+	if g.Solved() {
+		f = append(f, fmt.Sprintf("Solved in %d moves, %d pushes.", g.Moves, g.Pushes))
+	} else {
+		f = append(f, fmt.Sprintf("Level %d/100  moves %d  pushes %d", g.Level, g.Moves, g.Pushes))
+	}
 	return f
 }
 
 // parseKey consumes the first key from b and returns its action and the number
-// of bytes consumed. WASD and ESC [ A/B/C/D map to up/down/left/right; a lone
-// ESC is actBack (quit from the list, back to the list from a level).
+// of bytes consumed. WASD and ESC [ A/B/C/D map to up/down/left/right; 'u' and
+// 'r' are undo/restart (M6); a lone ESC is actBack (quit from the list, back to
+// the list from a level).
 func parseKey(b []byte) (int, int) {
 	if len(b) == 0 {
 		return actNone, 0
@@ -82,6 +89,10 @@ func parseKey(b []byte) (int, int) {
 		return actLeft, 1
 	case 'd':
 		return actRight, 1
+	case 'u':
+		return actUndo, 1
+	case 'r':
+		return actRestart, 1
 	case '\r', '\n':
 		return actOpen, 1
 	case '\x1b':
@@ -200,6 +211,10 @@ func RunTUI(startLevel int) error {
 				return nil
 			case actBack:
 				game = nil // Esc returns to the level list
+			case actUndo:
+				game.Undo()
+			case actRestart:
+				game.Restart()
 			default:
 				if d, ok := playDir(act); ok {
 					game.Move(d)
