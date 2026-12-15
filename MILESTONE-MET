@@ -1,7 +1,3 @@
-M2: qwenban solve finds the push for the Wiki example (main dispatch -> xsb parse -> solver A*)
-$ sh checks/m2.sh
-M2 OK
-$ ./verify.sh | tail -1
-verify: OK
-$ go test -run 'TestSolve|TestParseLevels' .
-ok  	qwenban	0.004s
+M3 — `sh checks/m3.sh` → `M3 OK` (rc 0).
+Pre-fix same command: `M3 FAIL: solve empty.xsb error does not name the level: /tmp/tmp.phvUnvH6p7/empty.xsb: no levels` (rc 1).
+Unit twin: `go test -run TestM3 .` → ok; regression: `sh checks/m1.sh` → `M1 OK`, `sh checks/m2.sh` → `M2 OK`, `./verify.sh` → `verify: OK`.
