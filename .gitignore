@@ -13,3 +13,6 @@ __pycache__/
 *.dmp
 core
 .DS_Store
+
+# the built binary, never committed
+/qwenban
