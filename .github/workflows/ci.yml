@@ -11,21 +11,14 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version: '1.27'
-      - name: gofmt
-        run: |
-          unformatted=$(gofmt -l .)
-          if [ -n "$unformatted" ]; then
-            echo "gofmt reports unformatted files:"
-            echo "$unformatted"
-            exit 1
-          fi
-      - name: go vet
-        run: go vet ./...
-      - name: go build
-        run: |
-          go build ./...
-          go build -o qwenban .
-      - name: go test
-        run: go test ./...
+          cache: true # cache the Go build/module cache, keyed on go.sum
+      # verify.sh gates gofmt, go vet, go build (./... and the goal's
+      # `go build -o qwenban .`) and go test ./...; all pass on this tree.
+      - name: verify (gofmt, go vet, go build, go test)
+        run: ./verify.sh
+      # GOAL.md: CI runs the headless outcomes on a few levels (puzzles 0, 49,
+      # 99 solved; blocked move not solved; bad input one-line errors).
       - name: headless checks
-        run: ./scripts/headless_check.sh ./qwenban
+        run: |
+          go build -o qwenban .
+          ./scripts/headless_check.sh ./qwenban

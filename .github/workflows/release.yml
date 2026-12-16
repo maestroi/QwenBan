@@ -15,11 +15,22 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version: '1.27'
+          cache: true
+      # The tag must match the version in the manifest (main.go's default
+      # version, what `go build -o qwenban .` without ldflags prints).
+      - name: Tag matches the manifest version
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          manifest=$(sed -n 's/^var version = "\([^"]*\)"$/\1/p' main.go)
+          echo "tag ${GITHUB_REF_NAME} -> version $version; manifest says $manifest"
+          test -n "$manifest" && test "$version" = "$manifest"
       - name: Build linux/amd64 binary
         run: |
           version="${GITHUB_REF_NAME#v}"
           go build -ldflags "-X main.version=$version" -o qwenban .
-          ./qwenban --version
+          got=$(./qwenban --version)
+          echo "$got"
+          test "$got" = "qwenban $version"
       - name: Release notes from the CHANGELOG section
         run: |
           version="${GITHUB_REF_NAME#v}"
