@@ -235,3 +235,21 @@ func (b Board) Render() []string {
 func (b *Board) in(y, x int) bool {
 	return y >= 0 && y < b.h && x >= 0 && x < b.w
 }
+
+// Pos is a copy of a board's static layout and the player's square — what
+// the solver works on, without counters or undo stack. Squares are indexed
+// y*w+x.
+type Pos struct {
+	H, W                int
+	Walls, Goals, Boxes []bool
+	PR, PC              int
+}
+
+// Pos returns a copy of the position for solving.
+func (b Board) Pos() Pos {
+	p := Pos{H: b.h, W: b.w, PR: b.pr, PC: b.pc}
+	p.Walls = append([]bool(nil), b.walls...)
+	p.Goals = append([]bool(nil), b.goals...)
+	p.Boxes = append([]bool(nil), b.boxes...)
+	return p
+}
