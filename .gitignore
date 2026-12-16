@@ -13,3 +13,7 @@ __pycache__/
 *.dmp
 core
 .DS_Store
+
+# qwenban: the built binary and local caches never belong in git
+/qwenban
+.cache/
