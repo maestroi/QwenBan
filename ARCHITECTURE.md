@@ -7,7 +7,7 @@ Files (no packages below root; one job each):
 - `game.go` — core rules: board state, moves/pushes, undo/restart, solved check. No I/O, no TTY.
 - `levels.go` — `//go:embed levels.txt`; parse `; N` puzzles; `Level(n)` returns the parsed board.
 - `headless.go` — apply move letters to a game, print board + `solved`/`not solved`.
-- `tui.go` — list screen, play screen, key loop, alt-screen + raw mode (golang.org/x/term), redraw on resize.
+- `tui.go` — list screen (levels 1-100 on a 10x10 grid, selection moves with arrows/WASD), play screen, key loop, alt-screen + raw mode (golang.org/x/term), redraw on resize (SIGWINCH).
 - `levels.txt` — puzzles 0–99 of Boxoban 000.txt, one `; N` block each; `LICENSE.txt` beside it (Apache-2.0).
 
 Interfaces between them:
