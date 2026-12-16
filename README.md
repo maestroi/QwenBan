@@ -4,13 +4,22 @@ Sokoban for the terminal: 100 puzzles from DeepMind's Boxoban set built into the
 
 ## Install
 
-From the repository root, with Go 1.27:
+Pick one.
+
+**From a release** (linux x86_64): download the `qwenban-linux-amd64` binary from the [Releases page](https://github.com/maestroi/QwenBan/releases), make it executable and run it:
+
+```sh
+chmod +x qwenban-linux-amd64
+./qwenban-linux-amd64
+```
+
+**From source**, with Go 1.27, from the repository root:
 
 ```sh
 go build -o qwenban .
 ```
 
-That is the whole install: the binary is `./qwenban`. No other programs, ROMs or input files — the levels are embedded.
+That is the whole install either way: the levels are embedded in the binary. No other programs, ROMs or input files.
 
 ## Play
 
@@ -18,7 +27,7 @@ That is the whole install: the binary is `./qwenban`. No other programs, ROMs or
 ./qwenban
 ```
 
-The level list opens: levels 1 to 100. Arrow keys (or W/S) move the selection, Enter starts the selected level, `q` or Esc quits and leaves the terminal as it was (cursor shown, screen restored).
+The level list opens: levels 1 to 100, 15 on screen at a time, with a `Levels lo–hi of 100` header that tracks the visible window as the list scrolls, so you always know where you are in the 100. Arrow keys (or W/S) move the selection, Enter starts the selected level, `q` or Esc quits and leaves the terminal as it was (cursor shown, screen restored).
 
 In a level the board is drawn with the standard Sokoban characters, one cell per square: `#` wall, `@` player, `+` player on a goal, `$` box, `*` box on a goal, `.` goal, space floor. The status line shows `Level N/100  moves M  pushes P`.
 
@@ -38,6 +47,7 @@ Undo and restart keep working after the level is solved. When every box is on a 
 
 - `--level N` — start level N (1–100) directly
 - `--version` — print the version
+- `--help`, `-h` — print a one-screen usage (keys, flags, level range) and exit 0
 - `--headless` — play without a terminal: with `--level N --moves <moves>` print the final board (the level's rows with the standard characters), last line `solved` or `not solved`, exit 0
 - `--moves <moves>` — Sokoban solution letters `l u r d`, either case (upper case = a push, as solutions are usually written; the game works out pushes itself); a blocked move does nothing, as in the game
 
@@ -58,4 +68,4 @@ The 100 built-in levels are the first 100 puzzles of DeepMind's Boxoban set, `un
 - `./verify.sh` — the gate: gofmt, go vet, go build, go test.
 - `go test ./...` — headless-only tests (no terminal needed).
 - `sh checks/m1.sh` … `sh checks/m6.sh` — one proof per ACCEPTANCE.md milestone, listed in CHECKS.md.
-- CI runs on push and pull request (`.github/workflows/ci.yml`); pushing a `v*` tag builds the linux amd64 binary and publishes a GitHub Release with the CHANGELOG section as notes (`.github/workflows/release.yml`).
+- CI runs on push and pull request (`.github/workflows/ci.yml`: `./verify.sh` plus headless level checks, build cached); pushing a `v*` tag checks it matches the version in `main.go`, builds the linux amd64 binary and publishes a GitHub Release with the CHANGELOG section as notes (`.github/workflows/release.yml`).
