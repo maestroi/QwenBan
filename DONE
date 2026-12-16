@@ -1,0 +1,44 @@
+DONE — the qwenban 0.2.0 goal (solver, hints, own level files, progress) is met.
+
+Every ground-truth check run 2026-12-16 by the lead, once each, all exit 0:
+
+- `sh verify.sh` → "verify: OK" (go build/vet/test/gofmt; go test includes
+  TestSolveAllBuiltInLevels — all 100 built-ins solved and replayed — and
+  TestSolveClassicLevels).
+- `sh checks/m1.sh` → "m1 OK: verify.sh OK; headless level 1 solved (10 rows +
+  solved); --version works"  [GOAL criterion 1: nothing breaks]
+- `sh checks/m2.sh` → "m2 OK: wiki example -> one right push, exit 0; sealed ->
+  no solution, exit 1"  [ACCEPTANCE M2]
+- `sh checks/m3.sh` → "m3 OK: 20 puzzles (first ten of each set) solved in <=5s
+  each, every solution replays to solved" (live-fetched pinned 78011d8 hard and
+  unfiltered 000.txt)  [GOAL criterion 2: Boxoban both sets solve fast]
+- `sh checks/m4.sh` → "play: 17 steps passed; m4 OK: file list (title, 1/2,
+  2/2), level 1 solves, level 2 opens, Esc list, quit"  [GOAL criterion 4: play
+  any level file]
+- `sh checks/m5.sh` → "play: 4 steps passed; m5 OK: solved mark survives restart
+  under $XDG_DATA_HOME/qwenban/; fresh dir shows none"  [GOAL criterion 4:
+  progress kept between sessions]
+- `sh checks/m6.sh` → "play: 15 steps passed; m6 OK: h leads push by push to the
+  solve; dead corner -> message; u -> hint again"  [GOAL criterion 3: hint key]
+- `sh checks/m7.sh` → "m7 OK: empty / open-border / boxes!=goals each: solve and
+  play -> one line naming the file, exit 1, no panic"  [ACCEPTANCE M7]
+- `sh checks/m8.sh` → "m8 OK: --version 0.2.0; CHANGELOG has ## 0.2.0;
+  release.yml builds linux/amd64 on v*; README documents solve, hints, files,
+  progress"  [GOAL "Done means": version 0.2.0, README, release workflow]
+- PLAN.md devops check (`test -s README.md && test -s CHANGELOG.md && …
+  merge-base --is-ancestor GOAL.md TRY-IT.md`) → rc 0.
+
+GOAL.md "Done means" CI item: `.github/workflows/ci.yml` runs verify.sh on push
+and pull_request plus a "solver checks (pinned Boxoban sets, first puzzle of
+each)" step that fetches hard/000.txt and unfiltered/test/000.txt at 78011d8,
+solves the first puzzle of each and replays to `solved` (grep-confirmed; the
+step body ran locally per NOTES.md). The actual push run is a person's act.
+
+Release: the only unmet part is the `v*` tag push and published release, which
+exist only after a person merges (OpenLoop tags the merge) — counts as passing
+per the rule; proven locally instead by m8 (workflow exists, parses, tag==
+manifest step, linux/amd64 build) and NOTES.md (local build prints 0.2.0).
+Suggested tag: v0.2.0 (NOTES.md, devops run).
+
+ACCEPTANCE.md milestones M1–M8: all met by the checks above.
+GOAL.md success criteria 1–4: all met (mapped above).
