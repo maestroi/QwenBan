@@ -34,3 +34,24 @@ jobs:
           rc=0
           ./qwenban --headless --level 1 --moves x >/dev/null 2>&1 || rc=$?
           [ "$rc" -eq 1 ]
+      # The solver outcome on a few puzzles of each Boxoban set (vendored pinned
+      # copies): solve each puzzle in its own .xsb and replay the solution.
+      - name: solver outcome
+        run: |
+          go build -o qwenban .
+          for set in 000 hard-000; do
+            out="/tmp/boxoban-$set"
+            mkdir -p "$out"
+            # first two puzzles as board rows in pNN.xsb
+            awk -v out="$out" '
+              BEGIN { p = -1; c = 0 }
+              /^; / { next }
+              $0 == "" { c = 0; next }
+              c == 0 && p < 2 { p++ }
+              p < 2 { print > sprintf("%s/p%02d.xsb", out, p); c++ }
+            ' "internal/levels/testdata/$set.txt"
+            for f in "$out"/p*.xsb; do
+              sol=$(./qwenban solve "$f")
+              ./qwenban play "$f" --level 1 --moves "$sol" --headless | tail -n 1 | grep -qx solved
+            done
+          done

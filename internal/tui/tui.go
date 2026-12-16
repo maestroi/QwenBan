@@ -1,9 +1,11 @@
 // Package tui draws qwenban in a terminal: the level list, the board with its
-// status line, keyboard input and redraw on resize. It drives the sokoban
-// engine over the built-in levels; no game logic lives here.
+// status line, keyboard input, hints and redraw on resize. It drives the
+// sokoban engine over a level set (the built-in puzzles or a level file) and
+// records solved levels in the progress store; no game logic lives here.
 package tui
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"os/signal"
@@ -13,11 +15,13 @@ import (
 
 	"golang.org/x/term"
 
-	"qwenban/internal/levels"
+	"qwenban/internal/levelset"
+	"qwenban/internal/progress"
 	"qwenban/internal/sokoban"
+	"qwenban/internal/solver"
 )
 
-const legend = "arrows/WASD move  u undo  r restart  Esc list  q quit"
+const legend = "arrows/WASD move  h hint  u undo  r restart  Esc list  q quit"
 
 type mode int
 
@@ -26,10 +30,33 @@ const (
 	modePlay
 )
 
-// Run starts the terminal UI. startLevel 0 opens the level list; 1..Count
-// starts that level directly. It returns nil when the person quits, with the
-// terminal left exactly as it was (cursor shown, screen restored).
-func Run(startLevel int) error {
+// hint marks the box the solver would push next, and the direction of that
+// push.
+type hint struct {
+	box sokoban.Pos
+	dir sokoban.Dir
+}
+
+// session is one run of the UI.
+type session struct {
+	set     *levelset.Set
+	store   *progress.Store
+	best    map[int]progress.Result
+	m       mode
+	sel     int
+	level   int
+	g       *sokoban.Game
+	hint    *hint
+	noSol   bool  // the position cannot be solved from here
+	hintErr error // the hint solver failed unexpectedly
+	rec     bool  // the current level's result is recorded
+}
+
+// Run starts the terminal UI over a level set. startLevel 0 opens the level
+// list; 1..len(set.Levels) starts that level directly. It returns nil when
+// the person quits, with the terminal left exactly as it was (cursor shown,
+// screen restored).
+func Run(set *levelset.Set, startLevel int) error {
 	in := int(os.Stdin.Fd())
 	if !term.IsTerminal(in) {
 		return fmt.Errorf("stdin is not a terminal")
@@ -49,18 +76,21 @@ func Run(startLevel int) error {
 	signal.Notify(winch, syscall.SIGWINCH)
 	defer signal.Stop(winch)
 
-	m := modeList
-	sel := 0
-	level := 0
-	var g *sokoban.Game
-	if startLevel >= 1 && startLevel <= levels.Count() {
-		level = startLevel
-		sel = startLevel - 1
-		g, err = sokoban.NewLevel(levels.All()[level-1])
+	s := &session{set: set, m: modeList}
+	// Progress is best-effort: without a store the game plays on, unmarked.
+	if st, err := progress.Default(); err == nil {
+		s.store = st
+	}
+	s.best = s.store.Load(set.ID)
+	if startLevel >= 1 && startLevel <= len(set.Levels) {
+		s.level = startLevel
+		s.sel = startLevel - 1
+		ng, err := sokoban.NewLevel(set.Levels[startLevel-1])
 		if err != nil {
 			return err
 		}
-		m = modePlay
+		s.g = ng
+		s.m = modePlay
 	}
 
 	draw := func() {
@@ -69,10 +99,10 @@ func Run(startLevel int) error {
 			h = 24
 		}
 		var b strings.Builder
-		if m == modePlay {
-			renderPlay(&b, g, level, levels.Count())
+		if s.m == modePlay {
+			renderPlay(&b, s)
 		} else {
-			renderList(&b, sel, h)
+			renderList(&b, s, h)
 		}
 		// Home, erase-and-write every line, clear to end of screen. No
 		// trailing newline (a final \r\n past the last row would scroll), and
@@ -116,7 +146,7 @@ func Run(startLevel int) error {
 			if !ok {
 				return nil // stdin closed
 			}
-			quit, err := handle(k, &m, &sel, &level, &g)
+			quit, err := handle(k, s)
 			if err != nil {
 				return err
 			}
@@ -129,26 +159,28 @@ func Run(startLevel int) error {
 }
 
 // handle applies one key to the current mode; quit reports whether the person
-// quit. It takes pointers so Run's state stays in one place.
-func handle(k key, m *mode, sel *int, level *int, g **sokoban.Game) (quit bool, err error) {
-	if *m == modeList {
+// quit.
+func handle(k key, s *session) (quit bool, err error) {
+	if s.m == modeList {
 		switch k {
 		case keyUp:
-			if *sel > 0 {
-				*sel--
+			if s.sel > 0 {
+				s.sel--
 			}
 		case keyDown:
-			if *sel < levels.Count()-1 {
-				*sel++
+			if s.sel < len(s.set.Levels)-1 {
+				s.sel++
 			}
 		case keyEnter:
-			ng, err := sokoban.NewLevel(levels.All()[*sel])
+			ng, err := sokoban.NewLevel(s.set.Levels[s.sel])
 			if err != nil {
 				return false, err
 			}
-			*level = *sel + 1
-			*g = ng
-			*m = modePlay
+			s.level = s.sel + 1
+			s.g = ng
+			s.rec = false
+			s.clearHint()
+			s.m = modePlay
 		case keyQuit, keyEsc:
 			return true, nil
 		}
@@ -158,23 +190,32 @@ func handle(k key, m *mode, sel *int, level *int, g **sokoban.Game) (quit bool, 
 	case keyQuit:
 		return true, nil
 	case keyEsc:
-		*m = modeList
+		s.m = modeList
+		s.clearHint()
 	case keyUndo:
-		(*g).Undo()
+		s.g.Undo()
+		s.clearHint()
 	case keyRestart:
-		(*g).Restart()
+		s.g.Restart()
+		s.clearHint()
+	case keyHint:
+		if !s.g.Solved() {
+			s.computeHint()
+		}
 	case keyEnter:
-		if (*g).Solved() {
-			if *level >= levels.Count() {
-				*m = modeList
-				*sel = levels.Count() - 1
+		if s.g.Solved() {
+			if s.level >= len(s.set.Levels) {
+				s.m = modeList
+				s.sel = len(s.set.Levels) - 1
 			} else {
-				*level++
-				ng, err := sokoban.NewLevel(levels.All()[*level-1])
+				s.level++
+				ng, err := sokoban.NewLevel(s.set.Levels[s.level-1])
 				if err != nil {
 					return false, err
 				}
-				*g = ng
+				s.g = ng
+				s.rec = false
+				s.clearHint()
 			}
 		}
 	default:
@@ -191,51 +232,132 @@ func handle(k key, m *mode, sel *int, level *int, g **sokoban.Game) (quit bool, 
 		default:
 			return false, nil
 		}
-		(*g).Move(d)
+		s.g.Move(d)
+		s.clearHint()
+		s.recordIfSolved()
 	}
 	return false, nil
 }
 
-// renderList draws the level list: levels 1..100 in a window around the
-// selection, marked with ">".
-func renderList(b *strings.Builder, sel, h int) {
-	fmt.Fprint(b, "qwenban - Boxoban levels 1-100\n\n")
+func (s *session) clearHint() {
+	s.hint, s.noSol, s.hintErr = nil, false, nil
+}
+
+// computeHint solves the position and marks the next push, or reports that
+// the position cannot be solved from here.
+func (s *session) computeHint() {
+	steps, err := solver.Solve(s.g.Board())
+	if err != nil {
+		if errors.Is(err, solver.ErrNoSolution) {
+			s.hint, s.noSol, s.hintErr = nil, true, nil
+		} else {
+			s.hint, s.noSol, s.hintErr = nil, false, err
+		}
+		return
+	}
+	s.noSol, s.hintErr = false, nil
+	for _, st := range steps {
+		if st.Push {
+			s.hint = &hint{box: st.Box, dir: st.Dir}
+			return
+		}
+	}
+	s.hint = nil // already solved: nothing to push
+}
+
+// recordIfSolved keeps the level's best result the first time it is solved.
+func (s *session) recordIfSolved() {
+	if !s.g.Solved() || s.rec {
+		return
+	}
+	s.rec = true
+	r := progress.Result{Moves: s.g.Moves(), Pushes: s.g.Pushes()}
+	if err := s.store.Record(s.set.ID, s.level, r); err == nil {
+		if cur, ok := s.best[s.level]; !ok || r.Better(cur) {
+			s.best[s.level] = r
+		}
+	}
+}
+
+// renderList draws the level list: the set's levels in a window around the
+// selection, marked with ">", solved ones with ✓ and their best result.
+func renderList(b *strings.Builder, s *session, h int) {
+	fmt.Fprintf(b, "qwenban - %s\n\n", s.set.Name)
+	total := len(s.set.Levels)
 	pageSize := h - 4 // title, blank line, blank line, footer
 	if pageSize < 1 {
 		pageSize = 1
 	}
-	start := sel - pageSize/2
+	start := s.sel - pageSize/2
 	if start < 0 {
 		start = 0
 	}
-	if max := levels.Count() - pageSize; start > max {
+	if max := total - pageSize; start > max {
 		start = max
 	}
-	for i := start; i < levels.Count() && i < start+pageSize; i++ {
+	for i := start; i < total && i < start+pageSize; i++ {
 		mark := " "
-		if i == sel {
+		if i == s.sel {
 			mark = ">"
 		}
-		fmt.Fprintf(b, "%s %3d\n", mark, i+1)
+		line := fmt.Sprintf("%s %3d", mark, i+1)
+		if best, ok := s.best[i+1]; ok {
+			line += fmt.Sprintf("  ✓ best %d moves", best.Moves)
+		}
+		b.WriteString(line)
+		b.WriteString("\n")
 	}
 	fmt.Fprint(b, "\nEnter play   arrows/W/S move   q quit\n")
 }
 
-// renderPlay draws the board with its status line and the key legend.
-func renderPlay(b *strings.Builder, g *sokoban.Game, level, total int) {
-	if g.Solved() {
+// renderPlay draws the board with its status line and the key legend; while a
+// hint is up the status line names the push and the board marks its box.
+func renderPlay(b *strings.Builder, s *session) {
+	g := s.g
+	switch {
+	case g.Solved():
 		fmt.Fprintf(b, "Solved in %d moves, %d pushes. Enter: next level\n", g.Moves(), g.Pushes())
-	} else {
-		fmt.Fprintf(b, "Level %d/%d  moves %d  pushes %d\n", level, total, g.Moves(), g.Pushes())
+	case s.noSol:
+		b.WriteString("no solution from here: u undo, r restart\n")
+	case s.hintErr != nil:
+		fmt.Fprintf(b, "hint failed: %v\n", s.hintErr)
+	case s.hint != nil:
+		fmt.Fprintf(b, "hint: push the box at row %d, column %d %s\n",
+			s.hint.box.R+1, s.hint.box.C+1, dirWord(s.hint.dir))
+	default:
+		fmt.Fprintf(b, "Level %d/%d  moves %d  pushes %d\n", s.level, len(s.set.Levels), g.Moves(), g.Pushes())
 	}
 	b.WriteString("\n")
-	for _, r := range g.Rows() {
+	rows := g.Rows()
+	if s.hint != nil {
+		r := s.hint.box.R
+		if r < len(rows) {
+			row := []byte(rows[r])
+			if s.hint.box.C < len(row) {
+				row[s.hint.box.C] = '&' // the box the hint pushes
+			}
+			rows[r] = string(row)
+		}
+	}
+	for _, r := range rows {
 		b.WriteString(r)
 		b.WriteString("\n")
 	}
 	b.WriteString("\n")
 	b.WriteString(legend)
 	b.WriteString("\n")
+}
+
+func dirWord(d sokoban.Dir) string {
+	switch d {
+	case sokoban.Up:
+		return "up"
+	case sokoban.Down:
+		return "down"
+	case sokoban.Left:
+		return "left"
+	}
+	return "right"
 }
 
 type key int
@@ -249,6 +371,7 @@ const (
 	keyEnter
 	keyUndo
 	keyRestart
+	keyHint
 	keyEsc
 	keyQuit
 )
@@ -341,6 +464,8 @@ func parseKey(b []byte) (key, int) {
 		return keyUndo, 1
 	case 'r':
 		return keyRestart, 1
+	case 'h':
+		return keyHint, 1
 	case 'w':
 		return keyUp, 1
 	case 's':
