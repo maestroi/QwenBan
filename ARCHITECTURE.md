@@ -15,7 +15,7 @@ package game
 type State struct { /* rows, player, boxes, goals, moves, pushes, history */ }
 func NewState(rows []string) (State, error)   // error if not 10x10/one player/4 boxes+goals
 func (s *State) Move(d Dir) bool              // false = blocked; no state/counters change
-func (s *State) Undo()                        // restores prior board + counters
+func (s *State) Undo() bool                   // false = nothing to undo; restores prior board + counters
 func (s *State) Reset()                       // restart level
 func (s State) Solved() bool                  // every box on a goal
 func (s State) Render() []string              // rows: # @ + $ * . space
