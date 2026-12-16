@@ -197,17 +197,19 @@ func (u *ui) press(dx, dy int) {
 }
 
 func (u *ui) draw() {
-	var b strings.Builder
-	b.WriteString("\x1b[H\x1b[2J")
+	var lines []string
 	if u.mode == modeList {
-		u.drawList(&b)
+		lines = u.listLines()
 	} else {
-		u.drawLevel(&b)
+		lines = u.levelLines()
 	}
-	fmt.Fprint(u.out, b.String())
+	// Raw mode turned off OPOST, so newlines must carry the cursor to column
+	// zero themselves. No trailing newline: a frame exactly as tall as the
+	// screen would otherwise scroll and lose its first line.
+	fmt.Fprint(u.out, "\x1b[H\x1b[2J"+strings.Join(lines, "\r\n")+"\x1b[H")
 }
 
-func (u *ui) drawList(b *strings.Builder) {
+func (u *ui) listLines() []string {
 	_, height, err := term.GetSize(u.fd)
 	if err != nil || height < 8 {
 		height = 24
@@ -226,27 +228,26 @@ func (u *ui) drawList(b *strings.Builder) {
 			start = 0
 		}
 	}
-	b.WriteString("qwenban - Sokoban, Boxoban levels 1-100\n\n")
+	lines := []string{"qwenban - Sokoban, Boxoban levels 1-100", ""}
 	for n := start + 1; n <= start+visible && n <= numLevels; n++ {
 		line := fmt.Sprintf("%3d", n)
 		if n-1 == u.sel {
-			b.WriteString("> " + "\x1b[7m" + line + "\x1b[0m" + "\n")
+			line = "> " + "\x1b[7m" + line + "\x1b[0m"
 		} else {
-			b.WriteString("  " + line + "\n")
+			line = "  " + line
 		}
+		lines = append(lines, line)
 	}
-	b.WriteString("\nup/down select  Enter play  q quit\n")
+	return append(lines, "", "up/down select  Enter play  q quit")
 }
 
-func (u *ui) drawLevel(b *strings.Builder) {
-	for _, row := range u.game.Render() {
-		b.WriteString(row + "\n")
-	}
-	b.WriteString("\n")
+func (u *ui) levelLines() []string {
+	lines := u.game.Render()
+	lines = append(lines, "")
 	if u.game.Solved() {
-		fmt.Fprintf(b, "Solved in %d moves, %d pushes. Enter: next level\n", u.game.Moves(), u.game.Pushes())
+		lines = append(lines, fmt.Sprintf("Solved in %d moves, %d pushes. Enter: next level", u.game.Moves(), u.game.Pushes()))
 	} else {
-		fmt.Fprintf(b, "Level %d/%d  moves %d  pushes %d\n", u.level, numLevels, u.game.Moves(), u.game.Pushes())
+		lines = append(lines, fmt.Sprintf("Level %d/%d  moves %d  pushes %d", u.level, numLevels, u.game.Moves(), u.game.Pushes()))
 	}
-	b.WriteString("arrows/WASD move  u undo  r restart  Esc list  q quit\n")
+	return append(lines, "arrows/WASD move  u undo  r restart  Esc list  q quit")
 }
