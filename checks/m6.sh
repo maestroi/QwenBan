@@ -45,7 +45,8 @@ else
     need "$rel" "CHANGELOG"
 fi
 
-# A local build stamped 0.1.0 prints 0.1.0; the default build ends at 0.1.0.
+# A local build stamped with the current version prints it; the default
+# build ends at the version in main.go (0.2.0 since the solver goal).
 go build -ldflags "-X main.version=0.1.0" -o "$tmp/q" .
 v="$("$tmp/q" --version)"
 if [ "$v" != "0.1.0" ]; then
@@ -54,8 +55,8 @@ if [ "$v" != "0.1.0" ]; then
 fi
 go build -o "$tmp/q2" .
 v="$("$tmp/q2" --version)"
-if [ "$v" != "0.1.0" ]; then
-    echo "m6: FAIL: plain build prints '$v'; want 0.1.0" >&2
+if [ "$v" != "0.2.0" ]; then
+    echo "m6: FAIL: plain build prints '$v'; want 0.2.0" >&2
     fails=$((fails + 1))
 fi
 

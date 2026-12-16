@@ -28,3 +28,42 @@ jobs:
             [ "$(printf '%s\n' "$out" | wc -l)" = 11 ]
             [ "$(printf '%s\n' "$out" | tail -1)" = "not solved" ]
           done
+      # The solver outcome on a few puzzles of each Boxoban set (GOAL):
+      # solve the first two puzzles of unfiltered/test/000.txt and of
+      # hard/000.txt, replay each solution, and require "solved".
+      - name: Solver on the Boxoban sets
+        run: |
+          set -e
+          base="https://raw.githubusercontent.com/google-deepmind/boxoban-levels/78011d8c86ad423bfb2e1005012393b4c3c24409"
+          curl -fsS "$base/unfiltered/test/000.txt" -o unfiltered.txt
+          curl -fsS "$base/hard/000.txt" -o hard.txt
+          python3 - <<'EOF'
+          def extract(src, out):
+              rows, n = [], -1
+              for ln in open(src):
+                  ln = ln.rstrip("\n")
+                  if ln.startswith(";"):
+                      n = int(ln.split()[1]); rows = []
+                      if n >= 2: break
+                      continue
+                  if not ln.strip(): continue
+                  rows.append(ln)
+                  if len(rows) == 10:
+                      open(f"{out}{n}.xsb", "w").write("\n".join(rows) + "\n")
+                      rows = []
+          extract("unfiltered.txt", "u")
+          extract("hard.txt", "h")
+          EOF
+          # unfiltered puzzles 0 and 1 are built-in levels 1 and 2
+          for i in 0 1; do
+            sol="$(timeout 60 ./qwenban solve u$i.xsb)"
+            out="$(./qwenban --headless --level $((i + 1)) --moves "$sol" | tail -1)"
+            echo "unfiltered $i: $out"
+            [ "$out" = solved ]
+          done
+          for i in 0 1; do
+            sol="$(timeout 60 ./qwenban solve h$i.xsb)"
+            out="$(./qwenban --headless --file h$i.xsb --level 1 --moves "$sol" | tail -1)"
+            echo "hard $i: $out"
+            [ "$out" = solved ]
+          done
