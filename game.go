@@ -65,23 +65,27 @@ type Board struct {
 	pushes      int
 }
 
-// NewBoard builds a board from 10 rows of 10 Sokoban characters
-// (# @ + $ * . space). It returns an error for malformed rows.
+// NewBoard builds a board from rows of Sokoban characters
+// (# @ + $ * . space). All rows must have the same length; the board may be
+// any size. It returns an error for malformed rows.
 func NewBoard(rows []string) (*Board, error) {
-	if len(rows) != 10 {
-		return nil, fmt.Errorf("board must have 10 rows, got %d", len(rows))
+	if len(rows) == 0 {
+		return nil, fmt.Errorf("board must have at least one row")
 	}
-	b := &Board{rows: 10, cols: 10}
-	b.walls = make([]bool, 100)
-	b.goals = make([]bool, 100)
-	b.boxes = make([]bool, 100)
+	b := &Board{rows: len(rows), cols: len(rows[0])}
+	if b.cols == 0 {
+		return nil, fmt.Errorf("board rows must not be empty")
+	}
+	b.walls = make([]bool, b.rows*b.cols)
+	b.goals = make([]bool, b.rows*b.cols)
+	b.boxes = make([]bool, b.rows*b.cols)
 	player := -1
-	for r := 0; r < 10; r++ {
-		if len(rows[r]) != 10 {
-			return nil, fmt.Errorf("row %d must have 10 columns, got %d", r, len(rows[r]))
+	for r := 0; r < b.rows; r++ {
+		if len(rows[r]) != b.cols {
+			return nil, fmt.Errorf("row %d must have %d columns, got %d", r, b.cols, len(rows[r]))
 		}
-		for c := 0; c < 10; c++ {
-			i := r*10 + c
+		for c := 0; c < b.cols; c++ {
+			i := r*b.cols + c
 			switch rows[r][c] {
 			case '#':
 				b.walls[i] = true
@@ -118,7 +122,7 @@ func NewBoard(rows []string) (*Board, error) {
 	return b, nil
 }
 
-func (b *Board) idx(r, c int) int { return r*10 + c }
+func (b *Board) idx(r, c int) int { return r*b.cols + c }
 
 func (b *Board) inBounds(r, c int) bool {
 	return r >= 0 && r < b.rows && c >= 0 && c < b.cols
@@ -130,7 +134,7 @@ func (b *Board) inBounds(r, c int) bool {
 // move changes nothing and counts no move.
 func (b *Board) Move(d Dir) bool {
 	dr, dc := d.delta()
-	r, c := b.player/10, b.player%10
+	r, c := b.player/b.cols, b.player%b.cols
 	tr, tc := r+dr, c+dc
 	if !b.inBounds(tr, tc) || b.walls[b.idx(tr, tc)] {
 		return false
@@ -166,7 +170,7 @@ func (b *Board) Undo() bool {
 	if e.pushed {
 		// The push moved the player one step from the entry cell; the box
 		// sits one step beyond the player's current cell.
-		pr, pc := b.player/10, b.player%10
+		pr, pc := b.player/b.cols, b.player%b.cols
 		dr, dc := pr-e.row, pc-e.col
 		b.boxes[b.idx(pr+dr, pc+dc)] = false
 		b.boxes[b.player] = true
