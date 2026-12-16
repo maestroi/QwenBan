@@ -1,0 +1,46 @@
+# NOTES
+
+- [solo] 2026-12-16 — built the whole game (M1–M5), all five checks green.
+
+  Verified (commands and real output):
+  - `./verify.sh` → `verify.sh: OK` (gofmt empty, `go vet`, `go build -o qwenban .`,
+    `go test ./...`: main/levels/sokoban/tui all ok).
+  - `openloop gate` → `gate: every acceptance check passes` (checks/m1.sh…m5.sh).
+  - M1 `sh checks/m1.sh` → `m1: OK`: `--version` prints `dev`; `--level 0`,
+    `--level 101`, `--level abc`, `--nope` each: one error line, exit 1, no panic.
+  - M2 `sh checks/m2.sh` → `m2: OK`: `GOPROXY=off go test ./internal/levels/ -v` →
+    `--- PASS: TestAllMatchPinnedBoxobanFile` and `--- PASS: TestLevelShape` — all 100
+    embedded levels equal puzzles `; 0`–`; 99` of the vendored pinned 000.txt row for
+    row (10×10, four `$`, four `.`); `internal/levels/LICENSE` is the Apache-2.0 text.
+  - M3 `sh checks/m3.sh` → `play: 26 steps passed`, `m3: OK` (openloop play 100x40):
+    list (`>   1` … `Enter play`) → Enter → `Level 1/100  moves 0  pushes 0`, board =
+    puzzle 0 (`##########` … `#####@####`); Up → `moves 1  pushes 1`; u → `moves 0
+    pushes 0`; r; Esc → list; level-1 solution `UUUUdddrUUUURdrUlULLLdR` typed as WASD →
+    `Solved in 23 moves, 15 pushes. Enter: next level`; Enter → `Level 2/100  moves 0
+    pushes 0`; q → `ended 0`, then `echo qwenban-terminal-ok` answered → terminal
+    restored. Also `--level 100` direct → solution `rurrDrdLdDuuLUlDDlDldR` →
+    `Solved in 22 moves, 9 pushes. Enter: next level` → Enter → list with `>` on 100;
+    `--level 5` direct + S/S moves the selection to `>   7`.
+  - Hand-found frame bug: frames ending in `\n` scrolled the screen a row and blank
+    rows kept stale list text (`>   1`, `   12` on the play screen); fixed with
+    per-line `\x1b[2K` + no trailing newline + cursor hidden while running. tmux
+    capture before and after `resize-window` 100x40→60x20 now shows the clean full
+    board (status line, 10 board rows, legend) — resize redraw verified by hand
+    (openloop play has no resize step).
+  - M4 `sh checks/m4.sh` → `m4: OK`: `--headless --level 1 --moves u` → 11 lines,
+    row 7 `#####$$###`, row 8 `#####@ ###`, row 9 `##### ####`, last line
+    `not solved`, exit 0; `--moves UUUUdddrUUUURdrUlULLLdR` → last line `solved`,
+    exit 0; `--moves d` (into a wall) → board unchanged, `not solved`; `--moves x` →
+    one error line, exit 1; `--level 101` → exit 1.
+  - M5 `sh checks/m5.sh` → `m5: OK`: build stamped `-ldflags "-X main.version=0.1.0"`
+    → `--version` prints `0.1.0`; ci.yml (push+PR: go build, go vet, go test ./...,
+    gofmt -l empty, headless outcomes), release.yml (v* → linux amd64 + GitHub
+    Release, CHANGELOG notes), CHANGELOG.md `## 0.1.0`, README (install, keys,
+    headless, Boxoban source + Apache-2.0).
+
+  Could not verify:
+  - CI and the release on GitHub: no push or tag from here (a person merges;
+    OpenLoop tags the merge) — release.yml is verified by inspection plus the local
+    stamped build; the actual v* tag run is untested.
+  - The level-1/level-100 solutions come from a throwaway BFS in /tmp (not
+    committed, no solver ships); the game's own headless mode re-verifies both.
