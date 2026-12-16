@@ -6,6 +6,7 @@ package sokoban
 import (
 	"errors"
 	"fmt"
+	"sort"
 	"strings"
 )
 
@@ -177,6 +178,48 @@ func (g *Game) Moves() int { return g.moves }
 
 // Pushes is the number of pushes so far.
 func (g *Game) Pushes() int { return g.pushes }
+
+// Pos is a board square, counted from 0.
+type Pos struct{ R, C int }
+
+// Board is a plain snapshot of a game's position: the level's walls and goals,
+// the boxes and the player. The solver works on snapshots so it never mutates
+// the game.
+type Board struct {
+	W, H   int
+	Wall   []bool // H*W, row-major: true = wall
+	Goal   []bool // H*W, row-major: true = goal
+	Boxes  []Pos  // the boxes' squares
+	Player Pos
+}
+
+// Board snapshots the current position.
+func (g *Game) Board() Board {
+	b := Board{
+		W:      len(g.cells[0]),
+		H:      len(g.cells),
+		Wall:   make([]bool, len(g.cells)*len(g.cells[0])),
+		Goal:   make([]bool, len(g.cells)*len(g.cells[0])),
+		Boxes:  make([]Pos, 0, len(g.boxes)),
+		Player: Pos{g.player.r, g.player.c},
+	}
+	for r := 0; r < b.H; r++ {
+		for c := 0; c < b.W; c++ {
+			p := pos{r, c}
+			i := r*b.W + c
+			b.Wall[i] = g.walls[p]
+			b.Goal[i] = g.goals[p]
+		}
+	}
+	for p := range g.boxes {
+		b.Boxes = append(b.Boxes, Pos{p.r, p.c})
+	}
+	sort.Slice(b.Boxes, func(i, j int) bool {
+		a, c := b.Boxes[i], b.Boxes[j]
+		return a.R < c.R || (a.R == c.R && a.C < c.C)
+	})
+	return b
+}
 
 // Rows renders the board in the standard Sokoban characters: `#` wall, `@`
 // player, `+` player on goal, `$` box, `*` box on goal, `.` goal, space floor.
