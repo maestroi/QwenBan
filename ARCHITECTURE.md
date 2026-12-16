@@ -1,6 +1,7 @@
 # ARCHITECTURE.md — qwenban
 
-No code exists yet (docs, verify.sh only); this is the planned structure. One Go module, single binary: `go build -o qwenban .`.
+The structure below is what the code is: one Go module, single binary,
+`go build -o qwenban .` at the repo root.
 
 ## Modules (files in one package each, no subcrates)
 - `main.go` (package main) — CLI: parse `--level N`, `--version`, `--headless --level N --moves M`; bad flags/level → one error line + exit 1; dispatch to TUI or headless.

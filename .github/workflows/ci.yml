@@ -1,0 +1,34 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.27'
+      - name: gofmt (must list nothing)
+        run: |
+          out="$(gofmt -l .)"
+          if [ -n "$out" ]; then
+            echo "not gofmt'd:"
+            echo "$out"
+            exit 1
+          fi
+      - name: go vet
+        run: go vet ./...
+      - name: go test
+        run: go test ./...
+      - name: go build
+        run: go build -o qwenban .
+      - name: headless outcomes
+        run: |
+          set -e
+          [ "$(./qwenban --headless --level 1 --moves ll | tail -n 1)" = "not solved" ]
+          [ "$(./qwenban --headless --level 1 --moves UUUUUUlurrlddddddrUUUrruullllrddrrUdlluurr | tail -n 1)" = "solved" ]
+          [ "$(./qwenban --headless --level 100 | wc -l)" -eq 11 ]
