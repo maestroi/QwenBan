@@ -45,7 +45,7 @@ trap 'rm -rf "$tmp"' EXIT
 [ "$(tail -n 1 "$tmp/verify.out")" = "verify: ok" ] || fail "verify.sh does not end with 'verify: ok'"
 
 go build -o qwenban .
-[ "$(./qwenban --version)" = "0.1.0" ] || fail "--version does not print 0.1.0"
+[ "$(./qwenban --version)" = "0.2.0" ] || fail "--version does not print 0.2.0"
 
 if git ls-files | grep -qE '^(qwenban|.*\.exe)$'; then
 	fail "a binary is committed"
