@@ -1,3 +1,4 @@
-$ ./qwenban --headless --level 1 --moves "uuuuurullrrrlddruulddlddruuu" | grep -o '[@+]' | wc -l | grep -qx 1
+$ ./qwenban --headless --level 1 --moves "uuuuurulll" | sed -n '3p' | grep -q '+'
 exit=0
-(count is 1: exactly one player marker; regression test game/moveconsistency_test.go also pins all 4 boxes)
+row 3 = ##$+   $.#  (player on goal (3,2) renders '+', never '@')
+mutation-verified: with Rows() '+'→'@' the check exits 1 and both new tests FAIL; reverted → exit 0, PASS
