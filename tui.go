@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"strings"
 	"syscall"
 
@@ -22,21 +23,41 @@ const (
 
 func isTerminal(f *os.File) bool { return term.IsTerminal(int(f.Fd())) }
 
-// tui holds the terminal state: which screen is up, the selected level on
-// the list, and the running game.
+// tui holds the terminal state: which screen is up, the level source it
+// plays (the embedded levels or a file's), the selection on the list, the
+// running game, the current hint and the progress store.
 type tui struct {
 	fd       int
 	oldState *term.State
 	winch    chan os.Signal
 	mode     string // "list" or "play"
-	level    int    // level being played (1-100)
-	sel      int    // selected level on the list (0-99)
+	levels   []Board
+	title    string
+	store    *progressStore
+	level    int // level being played (1-based)
+	sel      int // selected level on the list (0-based)
 	g        *Game
+	hint     *push // the next push to suggest, nil when none
+	noSol    bool  // the current position cannot be solved any more
 }
 
-// runTUI starts the terminal game. startLevel decides whether the list or
-// a given level comes up first. It always leaves the terminal as it was.
+// runTUI starts the terminal game on the embedded levels. startLevel
+// decides whether the list or a given level comes up first.
 func runTUI(startLevel bool, level int) int {
+	return runTUISource("builtin", "qwenban - Sokoban: levels 1-100",
+		parsedLevels, startLevel, level)
+}
+
+// runTUIFile starts the terminal game on a level file's levels: a list
+// titled by the file name, numbered from 1, played like the built-in ones.
+func runTUIFile(path string, levels []Board) int {
+	title := fmt.Sprintf("qwenban - Sokoban: %s levels 1-%d", filepath.Base(path), len(levels))
+	return runTUISource(path, title, levels, false, 0)
+}
+
+// runTUISource runs the game on one level source. It always leaves the
+// terminal as it was.
+func runTUISource(key, title string, levels []Board, startLevel bool, level int) int {
 	fd := int(os.Stdin.Fd())
 	old, err := term.MakeRaw(fd)
 	if err != nil {
@@ -48,16 +69,18 @@ func runTUI(startLevel bool, level int) int {
 		oldState: old,
 		winch:    make(chan os.Signal, 1),
 		mode:     "list",
+		levels:   levels,
+		title:    title,
+		store:    openProgress(key),
 		sel:      0,
 	}
 	if startLevel {
-		b, err := Level(level)
-		if err != nil { // cannot happen: run() validated the level
-			fmt.Fprintf(os.Stderr, "qwenban: %v\n", err)
+		if level < 1 || level > len(levels) {
+			fmt.Fprintf(os.Stderr, "qwenban: level %d out of range (want 1-%d)\n", level, len(levels))
 			term.Restore(fd, old)
 			return 1
 		}
-		t.mode, t.level, t.g = "play", level, NewGame(b)
+		t.mode, t.level, t.g = "play", level, NewGame(levels[level-1])
 	}
 	signal.Notify(t.winch, syscall.SIGWINCH)
 	defer signal.Stop(t.winch)
@@ -122,6 +145,7 @@ func (t *tui) handle(chunk []byte) bool {
 				return true // Esc quits from the list
 			}
 			t.mode = "list" // Esc from a level goes back to the list
+			t.hint, t.noSol = nil, false
 			continue
 		}
 		switch c {
@@ -131,19 +155,25 @@ func (t *tui) handle(chunk []byte) bool {
 			if t.mode == "list" {
 				t.startLevel(t.sel + 1)
 			} else if t.g.Solved() {
-				if t.level < 100 {
+				if t.level < len(t.levels) {
 					t.startLevel(t.level + 1)
 				} else {
-					t.mode = "list" // after level 100, back to the list
+					t.mode = "list" // after the last level, back to the list
 				}
 			}
 		case 'u', 'U':
 			if t.mode == "play" {
 				t.g.Undo()
+				t.hint, t.noSol = nil, false
 			}
 		case 'r', 'R':
 			if t.mode == "play" {
 				t.g.Restart()
+				t.hint, t.noSol = nil, false
+			}
+		case 'h', 'H':
+			if t.mode == "play" && !t.g.Solved() {
+				t.showHint()
 			}
 		case 'w', 'W':
 			t.arrow(0, -1)
@@ -158,33 +188,52 @@ func (t *tui) handle(chunk []byte) bool {
 	return false
 }
 
+// showHint solves from the current position: the hint names the first
+// push of that solution and the board marks its box; a position that
+// cannot be solved any more says so.
+func (t *tui) showHint() {
+	_, first, ok := Solve(t.g.Board())
+	if !ok {
+		t.hint, t.noSol = nil, true
+		return
+	}
+	t.hint, t.noSol = first, false
+}
+
 // arrow is one arrow/WASD press: it moves the selection on the list, or
-// the player on the board (a blocked move counts nothing).
+// the player on the board (a blocked move counts nothing). Solving a level
+// records its result.
 func (t *tui) arrow(dx, dy int) {
 	if t.mode == "list" {
 		sel := t.sel + dy*10 + dx
 		if sel < 0 {
 			sel = 0
 		}
-		if sel > 99 {
-			sel = 99
+		if sel > len(t.levels)-1 {
+			sel = len(t.levels) - 1
 		}
 		t.sel = sel
 		return
 	}
 	if t.g.Solved() {
-		return // the level is done; u, r, Enter, Esc and q still work
+		return // the level is done; u, r, h, Enter, Esc and q still work
 	}
-	t.g.Move(dx, dy)
+	if t.g.Move(dx, dy) {
+		t.hint, t.noSol = nil, false
+		if t.g.Solved() {
+			t.store.Record(t.level, bestResult{Moves: t.g.Moves(), Pushes: t.g.Pushes()})
+			t.store.Save()
+		}
+	}
 }
 
 func (t *tui) startLevel(n int) {
-	b, err := Level(n)
-	if err != nil {
+	if n < 1 || n > len(t.levels) {
 		t.mode = "list"
 		return
 	}
-	t.mode, t.level, t.g = "play", n, NewGame(b)
+	t.mode, t.level, t.g = "play", n, NewGame(t.levels[n-1])
+	t.hint, t.noSol = nil, false
 }
 
 // draw paints the current screen in place: home cursor, one write, whole
@@ -212,34 +261,67 @@ func (t *tui) draw() {
 }
 
 func (t *tui) listLines() []string {
-	lines := []string{"qwenban - Sokoban: levels 1-100", ""}
-	for row := 0; row < 10; row++ {
+	lines := []string{t.title, ""}
+	n := len(t.levels)
+	for row := 0; row*10 < n; row++ {
 		var sb strings.Builder
-		for col := 0; col < 10; col++ {
-			n := row*10 + col + 1
-			cell := fmt.Sprintf("%3d ", n)
-			if n-1 == t.sel {
+		for col := 0; col < 10 && row*10+col < n; col++ {
+			i := row*10 + col
+			cell := fmt.Sprintf("%3d ", i+1)
+			if _, ok := t.store.Best(i + 1); ok {
+				cell = "✓" + fmt.Sprintf("%2d ", i+1) // solved: marked, numbered from 1
+			}
+			if i == t.sel {
 				cell = reverseOn + cell + reverseOff
 			}
 			sb.WriteString(cell)
 		}
 		lines = append(lines, sb.String())
 	}
-	lines = append(lines, "", "arrows/WASD move  Enter start  q quit")
+	lines = append(lines, "")
+	if r, ok := t.store.Best(t.sel + 1); ok {
+		lines = append(lines, fmt.Sprintf("✓ %d: best %d moves", t.sel+1, r.Moves))
+	}
+	lines = append(lines, "arrows/WASD move  Enter start  q quit")
 	return lines
 }
 
 func (t *tui) playLines() []string {
 	lines := []string{""}
-	lines = append(lines, t.g.Board().Render()...)
+	lines = append(lines, t.boardLines()...)
 	lines = append(lines, "")
-	if t.g.Solved() {
+	switch {
+	case t.g.Solved():
 		lines = append(lines, fmt.Sprintf("Solved in %d moves, %d pushes. Enter: next level",
 			t.g.Moves(), t.g.Pushes()))
-	} else {
-		lines = append(lines, fmt.Sprintf("Level %d/100  moves %d  pushes %d",
-			t.level, t.g.Moves(), t.g.Pushes()))
+	case t.hint != nil:
+		lines = append(lines, fmt.Sprintf("hint: push the box at row %d, column %d %s",
+			t.hint.by+1, t.hint.bx+1, dirName(t.hint.dx, t.hint.dy)))
+	case t.noSol:
+		lines = append(lines, "no solution from here: u undo, r restart")
+	default:
+		lines = append(lines, fmt.Sprintf("Level %d/%d  moves %d  pushes %d",
+			t.level, len(t.levels), t.g.Moves(), t.g.Pushes()))
 	}
 	lines = append(lines, "arrows/WASD move  u undo  r restart  Esc list  q quit")
 	return lines
+}
+
+// boardLines renders the board; with a hint up, the box to push next is
+// marked in reverse video.
+func (t *tui) boardLines() []string {
+	rows := t.g.Board().Render()
+	if t.hint == nil {
+		return rows
+	}
+	for y := range rows {
+		if y != t.hint.by {
+			continue
+		}
+		x := t.hint.bx
+		// Every cell is one ASCII byte in Render's rows, so the mark
+		// splices safely around it.
+		rows[y] = rows[y][:x] + reverseOn + rows[y][x:x+1] + reverseOff + rows[y][x+1:]
+	}
+	return rows
 }

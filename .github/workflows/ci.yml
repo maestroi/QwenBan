@@ -1,10 +1,10 @@
 # CI on every push and pull request: ./verify.sh (go build, go vet ./...,
-# go test ./..., gofmt -l) plus the headless outcomes GOAL.md's "Done means"
-# names, on a cached build. A pushed v* tag builds the linux amd64 binary,
-# checks its --version against the tag (the manifest version in main.go) and
-# publishes a GitHub Release with that version's CHANGELOG.md section as
-# notes. Every step here passes on this tree today and was run locally
-# (NOTES.md, [devops] release prep, 2026-12-16).
+# go test ./..., gofmt -l) plus the headless outcomes and the solver outcomes
+# GOAL.md's "Done means" names, on a cached build. A pushed v* tag builds the
+# linux amd64 binary, checks its --version against the tag (the manifest
+# version in main.go) and publishes a GitHub Release with that version's
+# CHANGELOG.md section as notes. Every step here passes on this tree today
+# and was run locally (NOTES.md, [devops] release prep, 2026-12-16).
 name: ci
 on:
   push:
@@ -41,6 +41,15 @@ jobs:
           ./qwenban --headless --level 5 --moves u   | tail -1 | grep -qx 'not solved'
           ./qwenban --headless --level 100 --moves l | tail -1 | grep -qx 'not solved'
           ./qwenban --headless --level 1 --moves uuuudddruuuurdrulullldr | tail -1 | grep -qx 'solved'
+      - name: solver outcomes
+        run: |
+          go build -o qwenban .
+          test "$(./qwenban solve testdata/wiki.xsb)" = "R"
+          if ./qwenban solve testdata/unsolvable.xsb; then echo "unsolvable solved"; exit 1; fi
+          # one puzzle of each Boxoban set solves and replays through the game
+          sol=$(./qwenban solve testdata/unfiltered-01.xsb)
+          ./qwenban --headless --level 1 --moves "$sol" | tail -1 | grep -qx 'solved'
+          test -n "$(./qwenban solve testdata/hard-05.xsb)"
 
   release:
     if: startsWith(github.ref, 'refs/tags/v')

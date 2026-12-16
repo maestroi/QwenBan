@@ -1,5 +1,5 @@
 #!/bin/sh
-# M1: Build, version, bad input. go build succeeds; --version prints 0.1.0;
+# M1: Build, version, bad input. go build succeeds; --version prints 0.2.0;
 # --level 0, --level 101 and unknown flags each print a one-line error and
 # exit 1, never a panic.
 set -eu
@@ -9,7 +9,7 @@ export PATH="/usr/local/go/bin:$PATH"
 go build -o qwenban .
 
 out=$(./qwenban --version)
-[ "$out" = "qwenban 0.1.0" ] || { echo "m1: --version printed: $out"; exit 1; }
+[ "$out" = "qwenban 0.2.0" ] || { echo "m1: --version printed: $out"; exit 1; }
 
 for arg in "--level 0" "--level 101" "--level abc" "--level" "--bogus" "--moves x" "--headless"; do
 	err=$(./qwenban $arg 2>&1) && rc=0 || rc=$?
