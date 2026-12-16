@@ -1,3 +1,12 @@
-Check: ./qwenban --headless --level 1 --moves "urUUUUdrrululllrddrdddlUUUUlurrr" | tail -n1 | grep -qx solved
-Real output: last line "solved"; check-exit=0; wrong-input run (--moves "u") → check-exit=1 (can fail).
-Pinned by game/solution32_test.go (PASS; mutation Solved→false → FAIL), verified by ./verify.sh → "verify: OK".
+$ ls checks/m1.sh && sh checks/m1.sh
+checks/m1.sh
+m1: OK
+$ sh checks/m2.sh && sh checks/m3.sh && sh checks/m4.sh
+m2: OK
+m3: OK
+m4: OK
+$ sh checks/m5.sh && sh checks/m6.sh && sh checks/m7.sh && sh checks/m8.sh
+m5: OK
+m6: OK (100/100 levels match the vendored 000.txt)
+m7: OK
+m8: OK
