@@ -5,8 +5,8 @@ import (
 	"strings"
 )
 
-// RunHeadless plays moves on level n without a terminal: it prints the
-// final board rows and, as the last line, "solved" or "not solved".
+// RunHeadless plays moves on built-in level n without a terminal: it prints
+// the final board rows and, as the last line, "solved" or "not solved".
 // Moves are the standard Sokoban letters l u r d, either case; a letter
 // that is no move gives a one-line error and exit code 1. A blocked move
 // does nothing, as in the game.
@@ -15,6 +15,11 @@ func RunHeadless(level int, moves string) (string, int) {
 	if err != nil {
 		return "qwenban: " + err.Error() + "\n", 1
 	}
+	return runHeadlessRows(rows, moves)
+}
+
+// runHeadlessRows plays moves on the given rows and prints the result.
+func runHeadlessRows(rows []string, moves string) (string, int) {
 	board, err := NewBoard(rows)
 	if err != nil {
 		return "qwenban: " + err.Error() + "\n", 1

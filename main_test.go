@@ -19,8 +19,8 @@ func runQwenban(t *testing.T, args ...string) (string, string, int) {
 
 func TestVersion(t *testing.T) {
 	out, _, code := runQwenban(t, "--version")
-	if code != 0 || out != "0.1.0\n" {
-		t.Errorf("--version: code=%d out=%q; want 0, \"0.1.0\\n\"", code, out)
+	if code != 0 || out != "0.2.0\n" {
+		t.Errorf("--version: code=%d out=%q; want 0, \"0.2.0\\n\"", code, out)
 	}
 }
 
