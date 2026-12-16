@@ -1,16 +1,15 @@
-# TRY-IT — check the qwenban goal yourself
+# TRY-IT — check the qwenban 0.2.0 goal yourself
 
-Every command and key below was run on this tree; the quoted output is the
-real output. The play-test screenshots are in
-`.git/openloop-evidence/ux/1216-0929-First-play-a-fresh-tester/` (named per
-step below). The steps follow what the checks in `checks/` (m1–m8, see
-CHECKS.md) and the first-play test actually ran, and cover every outcome in
-GOAL.md's "Success looks like".
+Every command below was run on this tree; the quoted output is the real
+output. The steps follow what the checks in `checks/` (m1–m8, see
+CHECKS.md) actually ran, and cover every outcome in GOAL.md's "Success
+looks like": nothing broken, the solver works on both Boxoban sets, `h`
+leads to the win, and your own level files play with progress kept.
 
 ## What to install / build
 
 - Go 1.27 (`go version` → `go1.27.0 linux/amd64`). tmux is needed only for
-  the automated terminal check in step 7.
+  the automated terminal checks (they use `openloop play`).
 - Build at the repo root:
 
   ```sh
@@ -18,158 +17,21 @@ GOAL.md's "Success looks like".
   ```
 
   No output means success. (Or download `qwenban-linux-amd64` from the
-  v0.1.0 release, `chmod +x` it, and use it in place of `./qwenban`.)
+  v0.2.0 release, `chmod +x` it, and use it in place of `./qwenban`.)
 
-## 1. It builds and prints its version
+## 1. It builds, prints 0.2.0, and the old game still works (Success looks like 1)
 
 ```sh
 ./qwenban --version; echo $?
 ```
 
-You should see:
-
 ```
-0.1.0
+0.2.0
 0
 ```
 
-Automated: `sh checks/m1.sh` → `m1 OK: build succeeded, --version prints 0.1.0 (exit 0)`.
-
-## 2. Play level 1 from the list to solved (Success looks like 1)
-
-1. Type `./qwenban` — the level list (screenshot `01-list.png`):
-
-   ```
-   qwenban — Boxoban levels
-   >   1/100
-       2/100
-       ...
-   arrows/W-S select   Enter play   q quit
-   ```
-
-2. Press `Enter` — level 1, the board of Boxoban puzzle 0 (screenshot
-   `04-level1-board.png`):
-
-   ```
-   ##########
-   ###    . #
-   ## .   $.#
-   ##    .$ #
-   #####    #
-   ####   ###
-   ##### $###
-   #####$ ###
-   #####@####
-   ##########
-
-   Level 1/100  moves 0  pushes 0
-   arrows/WASD move  u undo  r restart  Esc list  q quit
-   ```
-
-3. Press `Up` — the box is pushed and the counters match the move made:
-
-   ```
-   #####$$###
-   #####@ ###
-   ##### ####
-
-   Level 1/100  moves 1  pushes 1
-   ```
-
-4. Press `u` — the push is undone, status back to
-   `Level 1/100  moves 0  pushes 0` (screenshot `07-undo.png`). Press `r` —
-   the level restarts, same status (screenshot `08-restart.png`).
-5. Read the committed level-1 solution:
-
-   ```sh
-   head -1 testdata/solutions.txt
-   ```
-
-   ```
-   UUUUdddrUUUURdrUlULLLdR
-   ```
-
-   Press the matching arrows (u=Up, d=Down, l=Left, r=Right; case does not
-   matter): `Up Up Up Up`, `Down Down Down`, `Right`, `Up Up Up Up`,
-   `Right`, `Down`, `Right`, `Up`, `Left`, `Up`, `Left Left Left`, `Down`,
-   `Right`. The status line becomes:
-
-   ```
-   Solved in 23 moves, 15 pushes. Enter: next level
-   ```
-
-   (screenshot `06-solved.png` shows the same board solved by the
-   first-play tester's own 29-move path: `Solved in 29 moves, 13 pushes.
-   Enter: next level`.)
-6. Press `u` — `Level 1/100  moves 22  pushes 14`: undo works after the
-   level is solved (screenshot `15-undo-after-solved.png` shows the same on
-   the tester's path). Press `Right` — the solved line returns. Press
-   `Enter` — `Level 2/100  moves 0  pushes 0` (screenshot `10-level2.png`).
-
-Automated: `sh checks/m4.sh` → `play: 25 steps passed` /
-`m4 OK: list -> level 1 board = puzzle 0, arrow push, undo, restart,
-scroll, quit`; `sh checks/m5.sh` → `m5 OK: solved level 1 (23 moves, 15
-pushes), Enter -> level 2, undo/restart work`. A 46-step replay of steps
-1–6 above passed: `play: 46 steps passed`.
-
-## 3. Every level is the Boxoban level it claims to be (Success looks like 2)
-
-```sh
-go test -count=1 -run 'TestLevelsMatchBoxoban|TestLevelsShape' ./...
-```
-
-You should see (the test fetches the pinned `000.txt` live and diffs all
-100 boards row for row; needs network):
-
-```
---- PASS: TestLevelsMatchBoxoban (0.03s)
---- PASS: TestLevelsShape (0.00s)
-PASS
-ok  	qwenban	0.032s
-```
-
-Automated: `sh checks/m2.sh` → `m2 OK: all 100 levels match the pinned Boxoban file`.
-
-## 4. Headless plays and reports (Success looks like 3)
-
-```sh
-./qwenban --headless --level 1 --moves "$(head -1 testdata/solutions.txt)"; echo $?
-```
-
-prints the final board, `solved` as its last line, exit 0:
-
-```
-##########
-###    * #
-## *    *#
-##   @*  #
-#####    #
-####   ###
-#####  ###
-#####  ###
-##### ####
-##########
-solved
-0
-```
-
-A letter that is no move — one error line, exit 1:
-
-```sh
-./qwenban --headless --level 1 --moves X; echo $?
-```
-
-```
-qwenban: invalid move 'X' in --moves
-1
-```
-
-A blocked move does nothing, as in the game — `l` on level 1 walks into the
-wall, the board is unchanged, `not solved`, exit 0:
-
-```sh
-./qwenban --headless --level 1 --moves l; echo $?
-```
+Play level 1: `./qwenban` opens the list (`qwenban — Boxoban levels`,
+levels 1–100), `Enter` opens level 1, the board of Boxoban puzzle 0:
 
 ```
 ##########
@@ -182,75 +44,170 @@ wall, the board is unchanged, `not solved`, exit 0:
 #####$ ###
 #####@####
 ##########
-not solved
+
+Level 1/100  moves 0  pushes 0
+arrows/WASD move  h hint  u undo  r restart  Esc list  q quit
+```
+
+`Up` pushes the box below the player (`#####$$###` / `#####@ ###`,
+`Level 1/100  moves 1  pushes 1`); `u` undoes, `r` restarts, `Esc` returns
+to the list, `q` quits and restores the terminal — all as in 0.1.0.
+Headless still works:
+
+```sh
+./qwenban --headless --level 1 --moves "$(head -1 testdata/solutions.txt)" | tail -1; echo $?
+```
+
+```
+solved
 0
 ```
 
-Automated: `sh checks/m3.sh` → `m3 OK: bad letter -> one line exit 1;
-committed solution -> 10 rows + solved, exit 0`; `sh checks/m6.sh` (also
-covers `--level 0`, `--level 101`, `--bogus`, `--headless` without a level:
-one line each, exit 1, no panic).
+Automated: `sh checks/m1.sh` → `m1 OK: verify.sh OK; headless level 1 solved (10 rows + solved); --version works`.
 
-## 5. Start a level directly
+## 2. `solve` finds solutions, and the Boxoban sets solve fast (Success looks like 2)
 
-```sh
-./qwenban --level 7
-```
-
-opens on `Level 7/100  moves 0  pushes 0` with the board of Boxoban puzzle
-6 (real screen):
-
-```
-##########
-#    .@###
-#$$#$$####
-#  #  ####
-#  #.#####
-#   ######
-#     ####
-#   . ####
-#. #######
-##########
-
-Level 7/100  moves 0  pushes 0
-arrows/WASD move  u undo  r restart  Esc list  q quit
-```
-
-`--level 100` draws level 100 too (screenshot `13-level100.png`).
-
-## 6. Bad inputs give small errors
+The Sokoban Wiki example — one level, one right push:
 
 ```sh
-./qwenban --level 101; echo $?
-./qwenban --bogus; echo $?
-./qwenban --headless; echo $?
+printf '#####\n#@$.#\n#####\n' > /tmp/one.xsb
+./qwenban solve /tmp/one.xsb; echo $?
 ```
 
 ```
-qwenban: level 101 out of range 1-100
-1
-qwenban: flag provided but not defined: -bogus
-1
-qwenban: --headless needs --level 1-100
+R
+0
+```
+
+A level that cannot be solved says so:
+
+```sh
+printf '#####\n#$@.#\n#####\n' > /tmp/sealed.xsb
+./qwenban solve /tmp/sealed.xsb; echo $?
+```
+
+```
+no solution
 1
 ```
 
-## 7. Quitting and resizing respect the terminal (Success looks like 4)
+A hard Boxoban puzzle (REFERENCES.md pins the file), solved and replayed:
 
-- From a level, press `Esc` — back to the level list (screenshot
-  `09-esc-list.png`). Press `q` — from the list or from inside a level,
-  qwenban exits with code 0 and leaves the terminal exactly as it was:
-  screen restored, cursor shown, shell alive.
-- Resize the terminal window while a level is open — the board and the
-  status line redraw intact (and the list viewport redraws to the new
-  height).
+```sh
+base=https://raw.githubusercontent.com/google-deepmind/boxoban-levels/78011d8c86ad423bfb2e1005012393b4c3c24409
+curl -fsSL "$base/hard/000.txt" -o hard000.txt
+head -11 hard000.txt > hard0.xsb        # first puzzle, one level
+./qwenban solve hard0.xsb
+./qwenban --headless --level 1 --moves "$(./qwenban solve hard0.xsb)" --file hard0.xsb | tail -1
+```
 
-Automated: `sh checks/m7.sh` → `play: 5 steps passed` / `play: 7 steps
-passed` / `m7 OK: quit from list/level restores the terminal; resize
-redraws` (quit from list, quit from a level, list resize 80x24→80x40,
-board resize mid-level 80x24→60x20, via tmux).
+The first command prints a winning line of `l u r d` letters (upper case =
+push) in well under a second — on this tree it printed
+`UdLLrruULrddlluUruuruulDDrDDllddrrUUUUluurDldDrdddlluuRuuurD` — and the
+replay ends:
 
-## 8. How to quit
+```
+solved
+```
+
+Automated: `sh checks/m2.sh` → `m2 OK: wiki example -> one right push, exit 0; sealed -> no solution, exit 1`;
+`sh checks/m3.sh` → `m3 OK: 20 puzzles (first ten of each set) solved in <=5s each, every solution replays to solved`.
+
+## 3. `h` hints the push and leads to the win (Success looks like 3)
+
+Play the built-in level 1 and press `h` before any move — the box to push
+next is marked on the board (reverse video) and the status line reads:
+
+```
+hint: push the box at row 8, column 6 up
+```
+
+(the box below the player, pushed up — the first push of the committed
+solution). Press `h` after every push: it always names the next push from
+where you stand, and following them solves the level
+(`Solved in 23 moves, 15 pushes. Enter: next level`).
+
+A wrong push can lose the level; then `h` says so. From the start, press
+`Up Up Up Right Down` (the box below the player is pushed up three times,
+then the box beside it is pushed down into a corner it can never leave):
+
+```
+no solution from here: u undo, r restart
+```
+
+`u` takes the push back and `h` leads on again.
+
+Automated: `sh checks/m6.sh` → `m6 OK: h leads push by push to the solve; dead corner -> message; u -> hint again`.
+
+## 4. Your own level files play, and progress survives (Success looks like 4)
+
+`testdata/classic.xsb` holds two levels: the Wiki example and a 20×10
+board with eight boxes.
+
+```sh
+./qwenban play testdata/classic.xsb
+```
+
+opens the list titled by the file name, levels numbered from 1:
+
+```
+qwenban — classic.xsb
+>   1/2
+    2/2
+arrows/W-S select   Enter play   q quit
+```
+
+`Enter` plays level 1 like any built-in; `Right` solves it
+(`Solved in 1 moves, 1 pushes. Enter: next level`); `q` quits. Starting
+the same file again, the list shows the result:
+
+```
+qwenban — classic.xsb
+>   1/2 ✓ best 1 moves
+    2/2
+```
+
+Progress is stored per level set under `$XDG_DATA_HOME/qwenban/` (default
+`~/.local/share/qwenban/`); a fresh `XDG_DATA_HOME` shows no marks.
+
+Automated: `sh checks/m4.sh` → `m4 OK: file list (title, 1/2, 2/2), level 1 solves, level 2 opens, Esc list, quit`;
+`sh checks/m5.sh` → `m5 OK: solved mark survives restart under $XDG_DATA_HOME/qwenban/; fresh dir shows none`.
+
+## 5. Bad files give small errors
+
+```sh
+: > empty.xsb
+printf '#####\n#@   \n#####\n' > open.xsb          # not closed by walls
+printf '######\n#@ $ . .#\n######\n' > mismatch.xsb # 1 box, 2 goals
+./qwenban solve empty.xsb; echo $?
+./qwenban play open.xsb; echo $?
+./qwenban solve mismatch.xsb; echo $?
+```
+
+Each prints exactly one line naming the file and the level, exit 1, never
+a panic:
+
+```
+qwenban: empty.xsb: no levels in file
+1
+qwenban: open.xsb: level 1: not closed by walls
+1
+qwenban: mismatch.xsb: level 1: 1 boxes but 2 goals
+1
+```
+
+Automated: `sh checks/m7.sh` → `m7 OK: empty / open-border / boxes!=goals each: solve and play -> one line naming the file, exit 1, no panic`.
+
+## 6. The release plumbing says 0.2.0
+
+`--version` prints `0.2.0` (step 1), CHANGELOG.md has a `## 0.2.0`
+section, and `.github/workflows/release.yml` builds the linux/amd64
+binary on a `v*` tag, checks the tag matches the version, and publishes
+the CHANGELOG section as the release notes (a person pushes the tag).
+
+Automated: `sh checks/m8.sh` → `m8 OK: --version 0.2.0; CHANGELOG has ## 0.2.0; release.yml builds linux/amd64 on v*; README documents solve, hints, files, progress`.
+
+## How to quit
 
 Press `q` — from the level list or from inside a level. qwenban exits with
 code 0 and the terminal is exactly as it was before (cursor visible, screen
