@@ -8,6 +8,7 @@ import (
 	"strconv"
 
 	"qwenban/internal/levels"
+	"qwenban/internal/sokoban"
 	"qwenban/internal/tui"
 )
 
@@ -63,7 +64,57 @@ func run(args []string) error {
 		return fmt.Errorf("level %d out of range 1-%d", level, levels.Count())
 	}
 	if headless || moves != "" {
-		return fmt.Errorf("headless playback not implemented yet")
+		dirs, err := parseMoves(moves)
+		if err != nil {
+			return err
+		}
+		return playHeadless(level, dirs)
 	}
 	return tui.Run(level)
+}
+
+// parseMoves reads the standard Sokoban solution letters l u r d, either case
+// (upper case marks a push, as solutions are usually written; the game works
+// out pushes itself). Any other letter is an error.
+func parseMoves(s string) ([]sokoban.Dir, error) {
+	var out []sokoban.Dir
+	for i := 0; i < len(s); i++ {
+		var d sokoban.Dir
+		switch s[i] {
+		case 'l', 'L':
+			d = sokoban.Left
+		case 'u', 'U':
+			d = sokoban.Up
+		case 'r', 'R':
+			d = sokoban.Right
+		case 'd', 'D':
+			d = sokoban.Down
+		default:
+			return nil, fmt.Errorf("not a move: %q at position %d", s[i], i+1)
+		}
+		out = append(out, d)
+	}
+	return out, nil
+}
+
+// playHeadless plays the moves on the level (a blocked move does nothing, as
+// in the game), prints the final board in the standard characters and the
+// outcome as its last line.
+func playHeadless(level int, dirs []sokoban.Dir) error {
+	g, err := sokoban.NewLevel(levels.All()[level-1])
+	if err != nil {
+		return err
+	}
+	for _, d := range dirs {
+		g.Move(d)
+	}
+	for _, r := range g.Rows() {
+		fmt.Println(r)
+	}
+	if g.Solved() {
+		fmt.Println("solved")
+	} else {
+		fmt.Println("not solved")
+	}
+	return nil
 }
