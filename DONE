@@ -1,0 +1,66 @@
+# DONE — qwenban 0.2.0 (solver, hints, own level files, progress)
+
+Evidence, 2026-12-16 lead run. The loop's latest recorded check results:
+15 pass (`verify.sh`, `checks/m1.sh`–`m7.sh` from goal 0.1.0, and
+`checks/g2-m1.sh`–`g2-m7.sh` for this goal). No check was failing or
+never run, so the lead re-ran none; the DONE gate re-runs them all.
+GOAL.md success criteria all met (mapping below).
+
+## Checks (loop-recorded: 15 pass) and what each proves
+
+- `./verify.sh` → `verify: OK` (fresh-clone proof in NOTES.md: `go build`
+  rc=0, `go vet` clean, `go test` `ok qwenban 0.447s`, `gofmt` clean).
+  Nothing breaks: built-in levels, keys, undo, restart, headless output.
+- `sh checks/m1.sh` … `sh checks/m7.sh` — goal 0.1.0 regression checks,
+  all pass (version/arg errors, levels match pinned upstream, headless
+  rows, TUI play/undo/restart, tmux restore/resize, CI workflow).
+- `sh checks/g2-m1.sh` → `g2-m1: OK`: `solve testdata/wiki.xsb` prints
+  `R` exit 0; `testdata/unsolvable.xsb` prints `no solution` exit 1;
+  headless level 1 unchanged.
+- `sh checks/g2-m2.sh` → `g2-m2: OK`: first ten unfiltered and first ten
+  hard Boxoban `.xsb` files each solve in seconds (hard-01/05/09/10
+  ≤0.01s, NOTES.md); the ten unfiltered solutions replay through built-in
+  levels (`--headless --level N --moves "$(./qwenban solve f.xsb)"` →
+  `solved` for N=1–10); each hard solution replayed on its puzzle ends
+  `solved`.
+- `sh checks/g2-m3.sh` → `g2-m3: OK`: `h` in a level marks the next box
+  and prints `hint: push the box at row 8, column 6 up` (rows/cols from
+  1); after the player's own push it re-plans (`row 7, column 6 up`);
+  a box pushed into a dead corner gives `no solution from here: u undo,
+  r restart`.
+- `sh checks/g2-m4.sh` → `g2-m4: OK`: `play` on an own file opens a list
+  titled by the file name, numbered from 1; the Wiki example plays to
+  `Solved in 1 moves, 1 pushes.` and the 20×10 eight-box level
+  (testdata/level20x10.xsb, 254-move solution) plays to solved.
+- `sh checks/g2-m5.sh` → `g2-m5: OK`: solving one level, quitting and
+  relaunching shows `✓ 1: best 1 moves`; the store is per level file
+  under `$XDG_DATA_HOME/qwenban/` (fresh `builtin` store shows no marks).
+- `sh checks/g2-m6.sh` → `g2-m6: OK`: empty file → `no levels in file`,
+  open level → `level 1: not closed by walls`, mismatched boxes/goals →
+  `level 1: 1 boxes, 2 goals`; one line naming file and level, exit 1,
+  no panic, on both `solve` and `play`.
+- `sh checks/g2-m7.sh` → `g2-m7: OK`: README documents solver, hints,
+  own files, progress; CHANGELOG has the 0.2.0 section; CI workflow runs
+  on push/PR and gains the solver outcome; `.github/workflows/ci.yml` has
+  the `v*`-tag release job (linux amd64, CHANGELOG notes); local build
+  `./qwenban --version` prints `qwenban 0.2.0`; binary not committed.
+
+## GOAL.md mapping
+
+- Success 1 (nothing breaks): verify.sh + m1–m7 + g2-m1, plus the [ux]
+  fresh-tester play (`.git/openloop-evidence/ux/1216-1903-*`).
+- Success 2 (solve both Boxoban sets, replay to `solved`): g2-m2.
+- Success 3 (`h` leads to the solution, still after wrong pushes): g2-m3.
+- Success 4 (`play` on classic files, progress survives restart): g2-m4,
+  g2-m5.
+- Done means: CI on push/PR (g2-m7); release via `v*` tag — the tag and
+  GitHub Release exist only after a person merges (OpenLoop tags the
+  merge), so that part counts as passing; proven locally instead by the
+  workflow file plus `--version` printing 0.2.0 (g2-m7). README covers
+  every feature (devops release-prep item, rc=0, fresh-clone proof).
+
+## Ruling applied
+
+A check whose only failing part is the release tag/release that exists
+after a person merges counts as passing; nothing else in GOAL.md is
+unmet. PLAN.md unchanged (every check passes).
