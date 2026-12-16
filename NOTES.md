@@ -44,3 +44,12 @@
     stamped build; the actual v* tag run is untested.
   - The level-1/level-100 solutions come from a throwaway BFS in /tmp (not
     committed, no solver ships); the game's own headless mode re-verifies both.
+- [ux] First play 1216-1208 (fresh tester, blind; evidence .git/openloop-evidence/ux/1216-1208-First-play-a-fresh-tester/):
+  `go build -o qwenban .` OK; `--version`→`dev`; `--help`→`qwenban: unknown flag "--help"` exit 1 (a first-timer tries --help first; GOAL only promises unknown-flag errors).
+  play session 1 (24 steps, all passed): list shows 1-36, `>` moves with Down (02/03); Enter after 2 Downs→`Level 3/100` (correct); Right/Down/Left/Up/d/a/s/w→`moves 6  pushes 1` (2 blocked moves counted 0, 05); u+r→reset (06); Esc→list (07); q→ended 0, shell answers.
+  play session 2 (146 steps): Down×40→`>  41`, Down×30→`>  71`, Up×70→`>  1` — list scrolls all the way, no sticking (08/09/10).
+  play session 3 (49 steps): Enter→level 1; my throwaway-BFS line `uruuluurrudllddrddluuuurulldrddrurru` played with arrows → `Solved in 36 moves, 13 pushes. Enter: next level` (13); u→`moves 35  pushes 12` (14); Up→solved line again (15); Enter→`Level 2/100  moves 0` (16); q→ended 0.
+  `--level 999`/`--bogus`/`--headless --moves z`→one-line errors, exit 1. Raw `script` recording: 1×`\e[2J` (entry only — no flicker), alt-screen enter+exit, cursor off/on; board rows all start at col 0, no staircase.
+  Verdicts: M1 met (`dev` version, errors clean) — M2 met for level 1 vs vendored testdata (full 100 = `go test`, not run here) — M3 met — M4 met — M5 not tested here (resize/CI/release).
+  Gaps ranked, none play-stopping: 1) `--help` errors instead of listing keys (later: devops README/TRY-IT item); 2) list shows 36 of 100 with no page/scroll hint; 3) `--version` prints `dev` until release-stamped (later: M5).
+  No fix items filed: no `[x]` milestone in PLAN.md (PLAN-archive.md absent) and nothing stopped the play this increment tests.
