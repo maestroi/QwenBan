@@ -131,10 +131,10 @@ func fail(w io.Writer, format string, a ...any) int {
 	return 1
 }
 
-// solveCmd implements `qwenban solve FILE`: it reads the file's first level
-// and prints a solution as one line of l u r d letters (upper case for
-// pushes), exit 0; a position without a solution prints "no solution",
-// exit 1.
+// solveCmd implements `qwenban solve FILE`: it validates every level of the
+// file up front (one-line errors, exit 1), then solves the first level and
+// prints a solution as one line of l u r d letters (upper case for pushes),
+// exit 0; a position without a solution prints "no solution", exit 1.
 func solveCmd(args []string, stdout, stderr io.Writer) int {
 	if len(args) != 1 {
 		return fail(stderr, "solve needs one level file")
@@ -143,8 +143,10 @@ func solveCmd(args []string, stdout, stderr io.Writer) int {
 	if err != nil {
 		return fail(stderr, "%v", err)
 	}
-	if err := xsb.Validate(args[0], 1, lvs[0]); err != nil {
-		return fail(stderr, "%v", err)
+	for i, l := range lvs {
+		if err := xsb.Validate(args[0], i+1, l); err != nil {
+			return fail(stderr, "%v", err)
+		}
 	}
 	b, err := game.Load(lvs[0].Rows)
 	if err != nil {
@@ -209,11 +211,13 @@ func headlessPlayFile(path string, level int, moves string, stdout, stderr io.Wr
 	if err != nil {
 		return fail(stderr, "%v", err)
 	}
+	for i, l := range lvs {
+		if err := xsb.Validate(path, i+1, l); err != nil {
+			return fail(stderr, "%v", err)
+		}
+	}
 	if level < 1 || level > len(lvs) {
 		return fail(stderr, "level %d out of range 1..%d", level, len(lvs))
-	}
-	if err := xsb.Validate(path, level, lvs[level-1]); err != nil {
-		return fail(stderr, "%v", err)
 	}
 	b, err := game.Load(lvs[level-1].Rows)
 	if err != nil {

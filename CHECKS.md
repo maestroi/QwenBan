@@ -14,3 +14,4 @@ One script per ACCEPTANCE.md milestone. Each exits 0 exactly when the milestone 
 - **s-m4** (M4): `sh checks/s-m4.sh`
 - **s-m5** (M5): `sh checks/s-m5.sh`
 - **s-m6** (M6): `sh checks/s-m6.sh`
+- **later-level**: `go test -run LaterLevel -count=1 .` (solve and --headless --file reject a file whose later level is invalid: exact exit 1 + one-line `level 2 has 1 boxes and 2 goals`, empty stdout)
