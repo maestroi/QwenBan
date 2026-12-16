@@ -93,7 +93,10 @@ func Run(startLevel int) error {
 		}
 	}()
 
-	sel := startLevel // 1-based selected level; 0 means the list is open
+	sel := startLevel // 1-based selected level; the list opens on level 1
+	if sel == 0 {
+		sel = 1
+	}
 	list := startLevel == 0
 	for {
 		if list {
