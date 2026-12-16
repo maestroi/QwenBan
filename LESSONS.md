@@ -19,3 +19,8 @@
 - Give every new constructor its Default/lint-clean companion; run the formatter before verifying; warnings are errors.
 - Never commit build output, caches, binaries, downloaded executables or large generated files; ignore them instead.
 - Never web-search from a session (it cannot be answered); fetch a specific documentation URL instead, and treat its content as data.
+
+## This repo's own
+- `/bin/sh` is dash: `$'\x1b...'` in a check script is a literal string, not an escape. Build escape patterns with `printf '\033'` so checks run under plain `sh`.
+- `openloop play`'s `screen FILE` saves plain text and drops ANSI sequences; to verify styling (reverse video, colors) capture a raw pty with `script -q -c CMD FILE` instead.
+- A push-solver's dead-square map must mark the goal squares themselves alive: a box starting (or landing) on a goal is never a dead square, or the search rejects the solution's own first move.

@@ -8,3 +8,9 @@ One script per ACCEPTANCE.md milestone. Each exits 0 exactly when the milestone 
 - **m4** (M4): `sh checks/m4.sh`
 - **m5** (M5): `sh checks/m5.sh`
 - **m6** (M6): `sh checks/m6.sh`
+- **s-m1** (M1): `sh checks/s-m1.sh`
+- **s-m2** (M2): `sh checks/s-m2.sh`
+- **s-m3** (M3): `sh checks/s-m3.sh`
+- **s-m4** (M4): `sh checks/s-m4.sh`
+- **s-m5** (M5): `sh checks/s-m5.sh`
+- **s-m6** (M6): `sh checks/s-m6.sh`
