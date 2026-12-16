@@ -211,3 +211,12 @@
     Suggested tag: `v0.2.0` — matches the manifest version (main.go
     `const version = "0.2.0"`, `--version` prints it), the CHANGELOG
     0.2.0 section and the release workflow's tag check.
+- [ux] 1216-1903 first play (fresh tester, blind; evidence .git/openloop-evidence/ux/1216-1903-First-play-a-fresh-tester/01-19):
+  - run: binary 0.2.0 present; `./qwenban --help` -> `qwenban: unknown flag "--help"` exit 1 (gap); no args -> list `qwenban - Sokoban: levels 1-100` with keys line; Down+Enter -> Level 11; Right into wall -> no move (correct); Up,Up -> moves 2 pushes 2; u,u -> 0; r; Esc -> list; q -> ended (raw: `?25h ?1049l`, terminal restored).
+  - hints: `h` -> `hint: push the box at row 8, column 9 up` + 1 reverse-video sequence in raw pty (mark present); after own w push -> `row 7, column 6 up`; unsolvable.xsb `h` -> `no solution from here: u undo, r restart`.
+  - CLI: `solve testdata/wiki.xsb` -> `R` exit 0; unsolvable -> `no solution` exit 1; hard-01/05/09/10 solved <=0.01s exit 0 (len 60/86); empty/open/mismatch files -> one-line errors naming file+level, exit 1, no panic (both solve and play).
+  - own file: `play /tmp/opencode/my.xsb` -> titled list `my.xsb levels 1-1`; Enter -> Right -> `Solved in 1 moves, 1 pushes`; Enter -> list; relaunch -> `✓ 1: best 1 moves` (per-file progress survives).
+  - flicker/pace: raw pty 0x `\e[2J`, in-place `[2K`+cursor-home redraws; turn-based game, no pace issue.
+  - verdicts: M1 met, M2 met (solve speed; replays not rerun by me), M3 met, M4 met, M5 met, M6 met, M7 met (README covers all four areas; `--version` 0.2.0; CI/workflows not play-tested).
+  - gaps ranked: 1) `--help` unknown flag with no usage pointer (later: [devops] release prep); 2) `1 moves`/`1 pushes` grammar; 3) hint line replaces the moves status row while shown (matches README/GOAL wording); 4) pre-existing ✓1/✓100 marks from shared ~/.local/share (environment, not product).
+  - no fix items filed: PLAN.md has no `- [x]` items (no PLAN-archive.md) and nothing blocked the play.
