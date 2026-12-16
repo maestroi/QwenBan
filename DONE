@@ -1,0 +1,32 @@
+# DONE — qwenban goal 2: solver, hints, own level files, progress
+
+Every ground-truth check was run once on 2026-12-16 (lead review) and passes.
+Each command below is the proof named in CHECKS.md / ACCEPTANCE.md.
+
+## Commands and real output
+
+- `./verify.sh` → `verify.sh: OK` (gofmt/vet/build; ok qwenban/internal/{levelset,progress,sokoban,solver,tui})
+- `sh checks/m1.sh` → `m1: OK`            (M1: game still works — build, --version, one-line errors, 100 embedded levels match vendored file, play/undo/restart, headless solved/not solved)
+- `sh checks/m2.sh` → `m2: OK`            (M2: tiny level solves — wiki example → `R` exit 0; unsolvable → `no solution` exit 1; lowercase stays correct)
+- `sh checks/m3.sh` → `m3: OK`            (M3: first ten of unfiltered/test/000.txt and first ten of hard/000.txt — each own .xsb, each solved in seconds, every replay ends `solved`; GOAL success criterion 2)
+- `sh checks/m4.sh` → `play: 85 steps passed` / `m4: OK`  (M4: `h` marks the box, status names the push, works after own moves, wrong-but-solvable push still leads, dead position says `no solution from here: u undo, r restart`; criterion 3)
+- `sh checks/m5.sh` → `play: 12 steps passed` ×2 / `m5: OK`  (M5: `qwenban play` own file, titled, numbered from 1; wiki example and 20×10 eight-box file; criterion 4)
+- `sh checks/m6.sh` → `play: 12 steps passed`, `play: 6 steps passed` / `m6: OK`  (M6: `✓ best N moves` survives restart under XDG_DATA_HOME; criterion 4)
+- `sh checks/m7.sh` → `m7: OK`            (M7: no-level / not-wall-closed / boxes≠goals → one line naming file and level, exit 1, no panic)
+- `sh checks/m8.sh` → `m8: OK`            (M8 local proof: workflows parse, release.yml tag-vs-VERSION + CHANGELOG-notes extraction run locally, ci.yml solver outcome replays both vendored sets in a fresh clone, stamped build prints 0.2.0 == VERSION, no committed binary)
+- `grep -q "^## $(cat VERSION)" CHANGELOG.md` → passes (`## 0.2.0` top section, VERSION 0.2.0)
+
+## GOAL.md success criteria
+
+1. Nothing breaks — m1–m5 + verify.sh all OK.
+2. Boxoban both sets solved and replayed — m3 OK.
+3. Hint key leads to solution — m4 OK (85 play steps; ux verdict in NOTES.md agrees, two independent solvers confirmed the dead-position message).
+4. Own classic files playable, progress survives restart — m5, m6 OK.
+
+Done means: CI + solver outcome proven locally (m8); release proven locally per ruling
+(no tag/push/merge by the loop — OpenLoop tags the merge, which waits for this goal to
+be met; the tag-gated part counts as passing); README covers solver/hints/own files/
+progress (devops item QA-passed; CHANGELOG grep above).
+
+M9 release play (fresh tester, blind) verdict in NOTES.md: all promised play works;
+ranked gaps are cosmetic (`--help` absent, `1 moves` plural) and block nothing.
