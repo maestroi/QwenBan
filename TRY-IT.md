@@ -1,16 +1,17 @@
-# TRY-IT.md — check qwenban 0.1.0 yourself
+# TRY-IT.md — check qwenban 0.2.0 yourself
 
 This is the guide a person follows to check this goal (GOAL.md)
 themselves. Every step below is something the play tests and checks
 actually ran: the real output is quoted from NOTES.md, and the screens
 it should match are named from
 `.git/openloop-evidence/ux/1216-1501-First-play-a-fresh-tester/` (the
-first play, recorded as 01–10). It walks GOAL.md's four "Success looks
-like" outcomes, in order.
+first play, recorded as 01–10). Sections 1–6 walk GOAL.md's four
+"Success looks like" outcomes of the 0.1.0 game, in order; section 7
+walks the 0.2.0 goal: solver, hints, own files, progress.
 
 ## What to install or build
 
-- Go 1.27 to build from source — or the linux/amd64 v0.1.0 binary from
+- Go 1.27 to build from source — or the linux/amd64 v0.2.0 binary from
   the GitHub Releases, once the release is out (README.md, Install).
 - Build and check it:
 
@@ -20,10 +21,10 @@ like" outcomes, in order.
 
 You should see, on one line:
 
-	0.1.0
+	0.2.0
 
-(Real output: `./qwenban --version` prints `0.1.0` — m1/m7 in NOTES.md,
-and re-run from a fresh clone in the release-prep session, NOTES.md.)
+(Real output: `./qwenban --version` prints `0.2.0` — m15 in NOTES.md,
+and the solver session rebuilt in a fresh clone in a temp dir, NOTES.md.)
 
 ## 1. The level list opens (first play, m2)
 
@@ -174,6 +175,73 @@ play's `./qwenban --help` printed `qwenban: unknown argument "--help"`
 and exited 1 (NOTES.md). Any unknown argument prints one error line and
 exits 1 (m1: `--nope`, `--level abc`, `--level` with no value — one
 line each, exit 1, no panic).
+
+## 7. Success 5 — solver, hints, own files, progress (0.2.0)
+
+The 0.2.0 goal: solve, hint, play any file, keep progress.
+
+Solve the Sokoban Wiki example — one level, one push:
+
+	printf '#####\n#@$.#\n#####\n' > t.xsb
+	./qwenban solve t.xsb
+	echo $?
+
+You should see:
+
+	R
+	0
+
+(the push is upper case; m9 ran exactly this — `m9: ok`, NOTES.md). An
+unsolvable level prints `no solution` and exits 1:
+
+	printf '####\n#$ #\n#@.#\n####\n' > u.xsb
+	./qwenban solve u.xsb
+	echo $?
+
+	no solution
+	1
+
+(m9, real output.)
+
+The hint key: play the deadlock-designed level and press `h`:
+
+	printf '####\n#@ #\n#$ #\n#. #\n####\n' > hint.xsb
+	./qwenban play hint.xsb
+
+press Enter, then `h`. The box shows as `B` and the status line reads:
+
+	hint: push the box at row 3, column 2 down
+
+Walk Right Down Down Left Up (pushing the box up into the corner) and
+press `h` again:
+
+	no solution from here: u undo, r restart
+
+`u`, then `h`, hints again (m10 drove all of this — `play: 21 steps
+passed` + `m10: ok`, NOTES.md).
+
+Play a file of classic levels and a 20×10 eight-box level — both reach
+their solved status (m11: `play: 7 steps passed` + `play: 28 steps
+passed`, NOTES.md). Progress: solve level 1 of t.xsb through play,
+quit, run `./qwenban play t.xsb` again — the list marks it:
+
+	   1 ✓ best 1 moves
+
+and the data lives in `$XDG_DATA_HOME/qwenban/progress.json` (m12,
+NOTES.md).
+
+Bad files give one error line naming file and level, exit 1, never a
+panic (m13):
+
+	./qwenban solve e1.xsb    # e1.xsb is empty
+	qwenban: e1.xsb: level 1: file holds no levels    (exit 1)
+
+And the first ten puzzles of both Boxoban sets — the committed
+`levels/data/000.txt` and the hard set fetched from the REFERENCES.md
+URL — each solve in seconds, every printed solution replays to
+`solved` (m14: `m14: ok`, NOTES.md):
+
+	sh checks/m14.sh
 
 ## Known deviations (recorded by the first play, NOTES.md)
 

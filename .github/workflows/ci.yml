@@ -1,9 +1,11 @@
 name: ci
 
 # On every push and pull request: the repo's own gate (./verify.sh runs
-# gofmt -l, go vet ./..., go test ./... and go build) plus the headless
-# outcome GOAL.md asks CI for, on levels 1 and 100. Every step passes on
-# this tree today (run locally in the release-prep session, NOTES.md).
+# gofmt -l, go vet ./..., go test ./... and go build), the headless
+# outcome GOAL.md asks CI for on levels 1 and 100, and the solver
+# outcome on a few puzzles of each Boxoban set (the hard file fetched
+# from the pinned URL). Every step passes on this tree today (run
+# locally, NOTES.md).
 
 on:
   push:
@@ -33,3 +35,16 @@ jobs:
           [ "$(./qwenban --headless --level 1 --moves ll | tail -n 1)" = "not solved" ]
           [ "$(./qwenban --headless --level 1 --moves UUUUUUlurrlddddddrUUUrruullllrddrrUdlluurr | tail -n 1)" = "solved" ]
           [ "$(./qwenban --headless --level 100 | wc -l)" -eq 11 ]
+      - name: solver outcomes (unfiltered set and hard set)
+        run: |
+          set -e
+          curl -fsSL https://raw.githubusercontent.com/google-deepmind/boxoban-levels/78011d8c86ad423bfb2e1005012393b4c3c24409/hard/000.txt -o hard000.txt
+          puzzle() { awk -v want="; $2" '$0 == want { f = 1; next } f && NF { print; c++; if (c == 10) exit }' "$1" > "$3"; }
+          for n in 0 3 7; do
+            puzzle levels/data/000.txt "$n" "u$n.xsb"
+            sol=$(./qwenban solve "u$n.xsb")
+            [ "$(./qwenban --headless --level $((n + 1)) --moves "$sol" | tail -n 1)" = "solved" ]
+            puzzle hard000.txt "$n" "h$n.xsb"
+            sol=$(./qwenban solve "h$n.xsb")
+            [ "$(./qwenban --headless --file "h$n.xsb" --level 1 --moves "$sol" | tail -n 1)" = "solved" ]
+          done
