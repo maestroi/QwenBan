@@ -32,8 +32,7 @@ quoted outputs are real, and the evidence files live in `.git/openloop-evidence/
        ./qwenban
 
    You should see the level list — title `qwenban - Sokoban, Boxoban levels
-   1-100`, level `>   1` selected, footer `up/down select  Enter play  q
-   quit`. Matches `.git/openloop-evidence/ux/1216-0231-First-play-a-fresh-tester/01-start-list.txt`.
+   1-100`, level `>   1` selected, footer `up/down or w/s select  Enter play  q/Esc quit`. Matches `.git/openloop-evidence/ux/1216-0231-First-play-a-fresh-tester/01-start-list.txt`.
 
 4. Press Enter. You should see the level 1 board (10 rows of `#`, spaces,
    `.`, `$` and `@`), the status line `Level 1/100  moves 0  pushes 0` and the

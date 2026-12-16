@@ -35,7 +35,7 @@ runs in `.git/openloop-evidence/`):
     >   1
         2
         ...
-    up/down select  Enter play  q quit
+    up/down or w/s select  Enter play  q/Esc quit
 
 Arrow keys (or W/S) move the selection, Enter starts the selected level,
 `q` or Esc quits and leaves the terminal exactly as it was (cursor shown,

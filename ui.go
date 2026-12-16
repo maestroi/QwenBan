@@ -27,6 +27,8 @@ type ui struct {
 	sel    int            // selected list entry, 0..numLevels-1
 	keys   chan []byte    // key chunks from the reader goroutine
 	redraw chan os.Signal // SIGWINCH notifications
+	draws  int            // frames drawn; the first one clears the screen
+	full   bool           // set by a resize: this frame clears again
 }
 
 // RunUI plays the game. startLevel 0 opens the level list; any other value
@@ -96,7 +98,7 @@ func RunUI(startLevel int) error {
 				return nil
 			}
 		case <-u.redraw:
-			// loop redraws
+			u.full = true // a resize redraws the whole screen, then in place
 		}
 	}
 }
@@ -204,9 +206,29 @@ func (u *ui) draw() {
 		lines = u.levelLines()
 	}
 	// Raw mode turned off OPOST, so newlines must carry the cursor to column
-	// zero themselves. No trailing newline: a frame exactly as tall as the
-	// screen would otherwise scroll and lose its first line.
-	fmt.Fprint(u.out, "\x1b[H\x1b[2J"+strings.Join(lines, "\r\n")+"\x1b[H")
+	// zero themselves. The screen is cleared only on entry (and after a
+	// resize); every other frame redraws in place — each line erases the rest
+	// of itself with \e[K and the area below the last line with \e[J — so
+	// nothing scrolls and no frame blanks the screen (GOAL: "redrawn in
+	// place … not scrolled"; per-frame clears flicker, over SSH they can
+	// blank it). No trailing newline: a frame exactly as tall as the screen
+	// would otherwise scroll and lose its first line.
+	var b strings.Builder
+	b.WriteString("\x1b[H")
+	if u.draws == 0 || u.full {
+		b.WriteString("\x1b[2J")
+	}
+	u.draws++
+	u.full = false
+	for i, ln := range lines {
+		if i > 0 {
+			b.WriteString("\r\n")
+		}
+		b.WriteString(ln)
+		b.WriteString("\x1b[K")
+	}
+	b.WriteString("\x1b[J\x1b[H")
+	fmt.Fprint(u.out, b.String())
 }
 
 func (u *ui) listLines() []string {
@@ -238,7 +260,7 @@ func (u *ui) listLines() []string {
 		}
 		lines = append(lines, line)
 	}
-	return append(lines, "", "up/down select  Enter play  q quit")
+	return append(lines, "", "up/down or w/s select  Enter play  q/Esc quit")
 }
 
 func (u *ui) levelLines() []string {

@@ -54,7 +54,7 @@ grep -q "qwenban - Sokoban" "$tmp/big.txt" || { echo "m6: FAIL list not drawn in
 tmux -L m6check resize-window -t m6 -x 60 -y 20
 sleep 1
 tmux -L m6check capture-pane -p -t m6 > "$tmp/small.txt"
-if ! grep -q "up/down select" "$tmp/small.txt"; then
+if ! grep -q "up/down or w/s select" "$tmp/small.txt"; then
 	echo "m6: FAIL no redraw after resize to 60x20 (hint line not at the new bottom)"
 	fails=$((fails + 1))
 fi

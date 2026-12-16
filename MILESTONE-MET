@@ -1,2 +1,4 @@
-ls checks/m1.sh
-checks/m1.sh
+$ sh checks/m2.sh
+play: 20 steps passed
+m2: OK — list (footer hints w/s and Esc), Enter, board+status line, wall move no-op, push moves @ (moves 1 pushes 1), q quits; raw recording holds exactly 1 screen clear (on entry)
+exit=0
