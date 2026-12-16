@@ -60,12 +60,91 @@ func TestM7JudgesReleaseState(t *testing.T) {
 	}
 }
 
-// TestM7PassesWhenReleasePublished: tag pushed AND the GitHub Release for
-// it exists (API 200) — the shipped state the check judges — passes.
-func TestM7PassesWhenReleasePublished(t *testing.T) {
+// m7ShippedBody reads the first non-blank line of the CHANGELOG '## 0.1.0'
+// section from the real tree — the reference the published Release's notes
+// must carry (release.yml extracts exactly that section into the notes).
+func m7ShippedBody(t *testing.T) string {
+	t.Helper()
+	root, err := os.Getwd()
+	if err != nil {
+		t.Fatal(err)
+	}
+	data, err := os.ReadFile(filepath.Join(root, "CHANGELOG.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	found := false
+	for _, line := range strings.Split(string(data), "\n") {
+		if strings.HasPrefix(line, "## 0.1.0") {
+			found = true
+			continue
+		}
+		if strings.HasPrefix(line, "## ") {
+			break
+		}
+		if found && strings.TrimSpace(line) != "" {
+			return strings.TrimSpace(line)
+		}
+	}
+	t.Fatal("CHANGELOG.md has no '## 0.1.0' section with a body line")
+	return ""
+}
+
+// m7ShippedJSON is the fake Release API answer for a fully shipped release:
+// the tag, the qwenban asset (release.yml uploads the linux/amd64 build
+// under that name) and the CHANGELOG notes line as the body.
+func m7ShippedJSON(t *testing.T) string {
+	t.Helper()
+	return "{\"tag_name\":\"v0.1.0\",\"assets\":[{\"name\":\"qwenban\"}],\"body\":\"" + m7ShippedBody(t) + "\"}"
+}
+
+// TestM7JudgesReleaseAsset: tag pushed, the Release exists (API 200) but
+// carries no qwenban binary asset — the item requires the Release to exist
+// *with the linux amd64 binary*, so m7.sh must fail. The old m7.sh judged
+// only the API's 200 and passed here (RED on old code).
+func TestM7JudgesReleaseAsset(t *testing.T) {
+	body := m7ShippedBody(t)
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
-		_, _ = w.Write([]byte(`{"tag_name":"v0.1.0"}`))
+		_, _ = w.Write([]byte("{\"tag_name\":\"v0.1.0\",\"body\":\"" + body + "\"}"))
+	}))
+	defer srv.Close()
+	work := m7ReleaseWork(t)
+	out, err := runM7Env(t, work, "QWENBAN_REL_URL="+srv.URL+"/releases/tags/v0.1.0")
+	if err == nil {
+		t.Fatalf("m7.sh passed with the Release missing the qwenban binary asset:\n%s", out)
+	}
+	if !strings.Contains(out, "binary asset") {
+		t.Fatalf("missing honest failure line:\n%s", out)
+	}
+}
+
+// TestM7JudgesReleaseNotes: tag pushed, the Release carries the asset but
+// its notes are not the CHANGELOG '## 0.1.0' section — m7.sh must fail.
+func TestM7JudgesReleaseNotes(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"tag_name":"v0.1.0","assets":[{"name":"qwenban"}],"body":"no changelog here"}`))
+	}))
+	defer srv.Close()
+	work := m7ReleaseWork(t)
+	out, err := runM7Env(t, work, "QWENBAN_REL_URL="+srv.URL+"/releases/tags/v0.1.0")
+	if err == nil {
+		t.Fatalf("m7.sh passed with the Release notes missing the CHANGELOG section:\n%s", out)
+	}
+	if !strings.Contains(out, "CHANGELOG") {
+		t.Fatalf("missing honest failure line:\n%s", out)
+	}
+}
+
+// TestM7PassesWhenReleasePublished: tag pushed AND the GitHub Release for
+// it exists with the binary asset and the CHANGELOG notes (API 200, full
+// payload) — the shipped state the check judges — passes.
+func TestM7PassesWhenReleasePublished(t *testing.T) {
+	payload := m7ShippedJSON(t)
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(payload))
 	}))
 	defer srv.Close()
 	work := m7ReleaseWork(t)

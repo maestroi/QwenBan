@@ -8,8 +8,9 @@
 # Boxoban source and its licence; the Boxoban LICENSE ships next to the
 # levels; and the shipped state exists: the v0.1.0 tag on origin (judged by
 # ls-remote, the only place a pushed tag lives — a local tag alone means
-# nothing was pushed) AND the GitHub Release for it published (release.yml
-# does that on the tag). A person does both; until then this check fails
+# nothing was pushed) AND the GitHub Release for it published carrying the
+# linux/amd64 binary asset and the CHANGELOG notes (judged from the Release
+# API JSON). A person does both; until then this check fails
 # honestly on the missing tag alone. QWENBAN_REL_URL overrides the Release
 # API URL (tests judge that branch against a fake API, no network).
 set -e
@@ -65,9 +66,25 @@ if git ls-remote --tags origin refs/tags/v0.1.0 2>/dev/null | grep -q "refs/tags
 	repo=${repo%.git}
 	relurl=${QWENBAN_REL_URL:-}
 	[ -n "$relurl" ] || [ -z "$repo" ] || relurl="https://api.github.com/repos/$repo/releases/tags/v0.1.0"
-	if [ -n "$relurl" ] && ! curl -sf -o /dev/null "$relurl"; then
-		echo "m7: FAIL tag v0.1.0 pushed but no GitHub Release v0.1.0 is published (release.yml did not run or failed)"
-		fails=$((fails + 1))
+	if [ -n "$relurl" ]; then
+		reljson=$(curl -sf "$relurl") || reljson=""
+		if [ -z "$reljson" ]; then
+			echo "m7: FAIL tag v0.1.0 pushed but no GitHub Release v0.1.0 is published (release.yml did not run or failed)"
+			fails=$((fails + 1))
+		else
+			# Shipped also means: the Release carries the linux/amd64 binary
+			# (the qwenban asset release.yml uploads) and its notes are the
+			# CHANGELOG '## 0.1.0' section — both judged from the API JSON.
+			echo "$reljson" | grep -qE '"name":[[:space:]]*"qwenban"' || {
+				echo "m7: FAIL Release v0.1.0 carries no qwenban binary asset (the linux/amd64 build release.yml uploads)"
+				fails=$((fails + 1))
+			}
+			note=$(awk -v h="## 0.1.0" 'index($0, h) == 1 { found = 1; next } /^## / { found = 0 } found' CHANGELOG.md | grep -m1 -v '^[[:space:]]*$')
+			if [ -n "$note" ] && ! printf '%s' "$reljson" | grep -qF "$note"; then
+				echo "m7: FAIL Release v0.1.0 notes do not carry the CHANGELOG '## 0.1.0' section"
+				fails=$((fails + 1))
+			fi
+		fi
 	fi
 else
 	echo "m7: FAIL tag v0.1.0 not pushed — no GitHub Release exists yet (a person pushes the tag)"
@@ -75,4 +92,4 @@ else
 fi
 
 [ "$fails" -eq 0 ] || { echo "m7: FAIL $fails check(s) failed"; exit 1; }
-echo "m7: OK — version 0.1.0, CI and release workflows complete, README complete, licence shipped, tag and Release present"
+echo "m7: OK — version 0.1.0, CI and release workflows complete, README complete, licence shipped, tag and Release (binary + notes) present"
