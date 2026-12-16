@@ -1,8 +1,9 @@
 # DIRECTION.md
 
-**Focus:** the goal is met — DONE written, all checks m1–m8 + verify.sh green. No work
-remains; any future change must keep `./verify.sh` and `sh checks/m1.sh … m8.sh` passing
-(m8 is the broadest single proof: `sh checks/m8.sh`).
+**Focus:** the goal is met — DONE written, all checks m1–m8 + verify.sh green (re-run
+once each this pass, 2026-12-16: every rc=0). No work remains; any future change must
+keep `./verify.sh` and `sh checks/m1.sh … m8.sh` passing (m8 is the broadest single
+proof: `sh checks/m8.sh`).
 
 **Parked:** nothing to build. The only remaining gate is a person merging the PR, after
 which OpenLoop tags v0.2.0 — never tag, push or merge from a session.
@@ -27,3 +28,8 @@ checks m1–m8 and TOOLS.md already codify those jobs — use the checks and the
 - Every check passes and every GOAL.md criterion is met → PLAN.md left unchanged and
   DONE created with the evidence (each command and its real output). No fix/,
   re-verify: or [ux] items were added; no `- [!]` items exist to reconsider.
+- 2026-12-16 lead re-run: `./verify.sh` and `sh checks/m1.sh … m8.sh` each run once and
+  all rc=0; no `- [!]` items in PLAN.md or PLAN-archive.md; every GOAL.md success
+  criterion maps to a passing check (1→m1/verify, 2→m3, 3→m4, 4→m5+m6; Done-means→m8
+  local proof + CHANGELOG grep). DONE stands unchanged — its recorded evidence matches
+  this run exactly.
