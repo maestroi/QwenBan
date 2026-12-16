@@ -238,8 +238,16 @@ func (u *ui) listLines() []string {
 	if lo+listWin-1 > levels.Count() {
 		lo = levels.Count() - listWin + 1
 	}
-	lines := []string{fmt.Sprintf("qwenban - Sokoban, %d Boxoban levels", levels.Count()), ""}
-	for n := lo; n < lo+listWin && n <= levels.Count(); n++ {
+	hi := lo + listWin - 1
+	if hi > levels.Count() {
+		hi = levels.Count()
+	}
+	lines := []string{
+		fmt.Sprintf("qwenban - Sokoban, %d Boxoban levels", levels.Count()),
+		fmt.Sprintf("Levels %d–%d of %d", lo, hi, levels.Count()),
+		"",
+	}
+	for n := lo; n <= hi; n++ {
 		mark := "  "
 		if n == u.sel {
 			mark = "> "
