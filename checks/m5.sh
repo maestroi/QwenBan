@@ -1,7 +1,8 @@
 #!/bin/sh
-# m5: solve and advance — typing the level-1 solution (as arrow/WASD keys,
-# the way a person plays it) shows "Solved in M moves, P pushes. Enter: next
-# level"; Enter starts level 2; undo/restart still work after solving.
+# m5: progress survives restart — solving a level of a file, quitting and
+# starting again shows "✓ best N moves" on that level; a fresh
+# XDG_DATA_HOME shows no marks. Progress lives under
+# $XDG_DATA_HOME/qwenban/ (default ~/.local/share/qwenban/).
 set -e
 cd "$(dirname "$0")/.."
 export PATH=/usr/local/go/bin:$PATH
@@ -9,50 +10,45 @@ OPENLOOP=${OPENLOOP:-$HOME/.local/bin/openloop}
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 go build -o "$tmp/qwenban" .
-sol=$(head -1 testdata/solutions.txt)
-moves=${#sol}
-pushes=$(printf '%s' "$sol" | tr -cd 'ULRD' | wc -c | tr -d ' ')
+file="$PWD/testdata/classic.xsb"
+# Run 1: solve level 1 (one right push), quit.
 {
-	echo "wait 30s qwenban"
+	echo "wait 30s classic.xsb"
 	echo "key Enter"
-	echo "wait 30s Level 1/100  moves 0  pushes 0"
-	i=0
-	while [ $i -lt $moves ]; do
-		c=$(printf '%s' "$sol" | cut -c$((i + 1)))
-		case $c in
-		u | U) k=Up ;;
-		d | D) k=Down ;;
-		l | L) k=Left ;;
-		r | R) k=Right ;;
-		*)
-			echo "m5 FAIL: solution letter $c is not l/u/r/d"
-			exit 1
-			;;
-		esac
-		echo "key $k"
-		i=$((i + 1))
-	done
-	cat <<EOF
-wait 30s Solved in $moves moves, $pushes pushes. Enter: next level
-expect ###    * #
-expect ## *    *#
-expect ##### ####
-key Enter
-wait 30s Level 2/100  moves 0  pushes 0
-expect ###.#   .#
-expect # \$ .. \$ #
-expect #@\$    \$##
-key u
-expect Level 2/100  moves 0  pushes 0
-key r
-expect Level 2/100  moves 0  pushes 0
-key q
-ended
-EOF
-} > "$tmp/script"
-if "$OPENLOOP" play -- "$tmp/qwenban" < "$tmp/script"; then
-	echo "m5 OK: solved level 1 ($moves moves, $pushes pushes), Enter -> level 2, undo/restart work"
-	exit 0
+	echo "wait 30s Level 1/2  moves 0  pushes 0"
+	echo "key Right"
+	echo "wait 30s Solved in 1 moves, 1 pushes. Enter: next level"
+	echo "key q"
+	echo "ended"
+} > "$tmp/run1"
+XDG_DATA_HOME="$tmp/xdg" "$OPENLOOP" play -- "$tmp/qwenban" play "$file" < "$tmp/run1" || {
+	echo "m5 FAIL: run 1 (solve and quit)"
+	exit 1
+}
+if ! ls "$tmp/xdg/qwenban/" >/dev/null 2>&1; then
+	echo "m5 FAIL: no progress file under \$XDG_DATA_HOME/qwenban/"
+	exit 1
 fi
-echo "m5 FAIL: openloop play steps failed"
-exit 1
+# Run 2: the same file, the same XDG dir — the mark is back.
+{
+	echo "wait 30s classic.xsb"
+	echo "expect 1/2 ✓ best 1 moves"
+	echo "key q"
+	echo "ended"
+} > "$tmp/run2"
+XDG_DATA_HOME="$tmp/xdg" "$OPENLOOP" play -- "$tmp/qwenban" play "$file" < "$tmp/run2" || {
+	echo "m5 FAIL: run 2 (mark survives restart)"
+	exit 1
+}
+# Run 3: a fresh XDG dir — no marks.
+{
+	echo "wait 30s classic.xsb"
+	echo "absent ✓"
+	echo "key q"
+	echo "ended"
+} > "$tmp/run3"
+XDG_DATA_HOME="$tmp/xdg2" "$OPENLOOP" play -- "$tmp/qwenban" play "$file" < "$tmp/run3" || {
+	echo "m5 FAIL: run 3 (fresh XDG dir has no marks)"
+	exit 1
+}
+echo "m5 OK: solved mark survives restart under \$XDG_DATA_HOME/qwenban/; fresh dir shows none"

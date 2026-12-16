@@ -1,12 +1,25 @@
 #!/bin/sh
-# m2: levels match Boxoban — go test passes with a test diffing all 100
-# built-in boards against puzzles 0-99 of 000.txt at the pinned commit.
+# m2: solve one level file (MVP) — the Sokoban Wiki example solves to one
+# right push (R, lower-case r also correct), exit 0; a sealed level prints
+# "no solution", exit 1.
 set -e
 cd "$(dirname "$0")/.."
 export PATH=/usr/local/go/bin:$PATH
-if go test -count=1 -v -run 'TestLevelsMatchBoxoban|TestLevelsShape' ./...; then
-	echo "m2 OK: all 100 levels match the pinned Boxoban file"
-	exit 0
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+go build -o "$tmp/qwenban" .
+printf '#####\n#@$.#\n#####\n' > "$tmp/one.xsb"
+out=$("$tmp/qwenban" solve "$tmp/one.xsb" 2>&1) && rc=0 || rc=$?
+lines=$(printf '%s\n' "$out" | grep -c '')
+if [ $rc -ne 0 ] || [ "$lines" -ne 1 ] || { [ "$out" != "R" ] && [ "$out" != "r" ]; }; then
+	echo "m2 FAIL: wiki example: rc=$rc lines=$lines out=$out"
+	exit 1
 fi
-echo "m2 FAIL: level tests failed"
-exit 1
+printf '#####\n#$@.#\n#####\n' > "$tmp/sealed.xsb"
+out=$("$tmp/qwenban" solve "$tmp/sealed.xsb" 2>&1) && rc=0 || rc=$?
+lines=$(printf '%s\n' "$out" | grep -c '')
+if [ $rc -ne 1 ] || [ "$lines" -ne 1 ] || [ "$out" != "no solution" ]; then
+	echo "m2 FAIL: sealed level: rc=$rc lines=$lines out=$out"
+	exit 1
+fi
+echo "m2 OK: wiki example -> one right push, exit 0; sealed -> no solution, exit 1"

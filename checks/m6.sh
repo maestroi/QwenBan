@@ -1,51 +1,77 @@
 #!/bin/sh
-# m6: bad inputs give small errors — --level 0, --level 101, unknown flag,
-# non-move letter: one error line, exit 1, never a panic. A headless blocked
-# move leaves the board unchanged.
+# m6: hint key leads to win — on built-in level 1, h names the first push
+# of the committed solution (row 8, column 6 up); after every push of the
+# committed solution h still shows a hint; a box pushed into a dead corner
+# (Up Up Up Right Down) makes h say "no solution from here: u undo, r
+# restart"; u then h leads on again.
 set -e
 cd "$(dirname "$0")/.."
 export PATH=/usr/local/go/bin:$PATH
+OPENLOOP=${OPENLOOP:-$HOME/.local/bin/openloop}
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 go build -o "$tmp/qwenban" .
-
-fail=0
-check_bad() {
-	out=$("$tmp/qwenban" "$@" 2>&1) && rc=0 || rc=$?
-	lines=$(printf '%s\n' "$out" | grep -c '' || true)
-	if [ $rc -ne 1 ] || [ "$lines" -ne 1 ]; then
-		echo "m6 FAIL: qwenban $*: rc=$rc lines=$lines: $out"
-		fail=1
-		return
-	fi
-	case $out in
-	*panic* | *goroutine*)
-		echo "m6 FAIL: qwenban $* panicked: $out"
-		fail=1
-		;;
-	esac
+sol=$(head -1 testdata/solutions.txt)
+last=$(( ${#sol} - 1 ))
+moves=${#sol}
+pushes=$(printf '%s' "$sol" | tr -cd 'ULRD' | wc -c | tr -d ' ')
+{
+	echo "wait 30s qwenban"
+	echo "key Enter"
+	echo "wait 30s Level 1/100  moves 0  pushes 0"
+	echo "key h"
+	echo "expect hint: push the box at row 8, column 6 up"
+	i=0
+	while [ $i -le $last ]; do
+		c=$(printf '%s' "$sol" | cut -c$((i + 1)))
+		case $c in
+		u | U) k=Up ;;
+		d | D) k=Down ;;
+		l | L) k=Left ;;
+		r | R) k=Right ;;
+		*)
+			echo "m6 FAIL: solution letter $c is not l/u/r/d"
+			exit 1
+			;;
+		esac
+		echo "key $k"
+		case $c in
+		[ULRD])
+			if [ $i -lt $last ]; then
+				echo "key h"
+				echo "expect hint: push the box at row"
+			fi
+			;;
+		esac
+		i=$((i + 1))
+	done
+	echo "wait 30s Solved in $moves moves, $pushes pushes. Enter: next level"
+	echo "key q"
+	echo "ended"
+} > "$tmp/run1"
+"$OPENLOOP" play -- "$tmp/qwenban" < "$tmp/run1" || {
+	echo "m6 FAIL: run 1 (h after every push, then solved)"
+	exit 1
 }
-check_bad --level 0
-check_bad --level 101
-check_bad --level -5
-check_bad --bogus
-check_bad --headless --level 1 --moves X
-check_bad --headless --level 1 --moves "l1"
-if [ $fail -ne 0 ]; then
+{
+	echo "wait 30s qwenban"
+	echo "key Enter"
+	echo "wait 30s Level 1/100  moves 0  pushes 0"
+	echo "key Up"
+	echo "key Up"
+	echo "key Up"
+	echo "key Right"
+	echo "key Down"
+	echo "key h"
+	echo "expect no solution from here: u undo, r restart"
+	echo "key u"
+	echo "key h"
+	echo "expect hint: push the box at row"
+	echo "key q"
+	echo "ended"
+} > "$tmp/run2"
+"$OPENLOOP" play -- "$tmp/qwenban" < "$tmp/run2" || {
+	echo "m6 FAIL: run 2 (dead position message, u, hint again)"
 	exit 1
-fi
-
-# A blocked move (player starts against a wall) leaves the board as it was.
-rows=$("$tmp/qwenban" --headless --level 1 --moves "" 2>/dev/null | head -10)
-blocked=$("$tmp/qwenban" --headless --level 1 --moves l 2>&1) && rc=0 || rc=$?
-if [ $rc -ne 0 ]; then
-	echo "m6 FAIL: blocked move run: rc=$rc"
-	exit 1
-fi
-if [ "$blocked" != "$rows
-not solved" ]; then
-	echo "m6 FAIL: blocked move changed the board:"
-	echo "$blocked"
-	exit 1
-fi
-echo "m6 OK: every bad input -> one line, exit 1, no panic; blocked move changes nothing"
+}
+echo "m6 OK: h leads push by push to the solve; dead corner -> message; u -> hint again"

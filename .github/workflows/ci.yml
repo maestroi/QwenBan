@@ -1,9 +1,11 @@
 name: CI
 
 # The repo's own gate (./verify.sh = go build ./..., go vet ./...,
-# go test ./..., gofmt -l .) plus the headless outcome from GOAL.md on a
-# few levels. Every step below passes on this tree today (each run locally
-# before it was written down); no step waits on a later milestone.
+# go test ./..., gofmt -l .) plus the headless outcome and the solver
+# outcome from GOAL.md: a few puzzles of each pinned Boxoban set are
+# fetched, solved and replayed. Every step below passes on this tree today
+# (each run locally before it was written down); no step waits on a later
+# milestone.
 
 on:
   push:
@@ -41,3 +43,18 @@ jobs:
           rc=0
           ./qwenban --headless --level 0 --moves l 2>/dev/null || rc=$?
           [ "$rc" -eq 1 ] || { echo "level 0: expected exit 1, got $rc"; exit 1; }
+      - name: solver checks (pinned Boxoban sets, first puzzle of each)
+        run: |
+          set -e
+          base=https://raw.githubusercontent.com/google-deepmind/boxoban-levels/78011d8c86ad423bfb2e1005012393b4c3c24409
+          curl -fsSL "$base/hard/000.txt" -o hard000.txt
+          curl -fsSL "$base/unfiltered/test/000.txt" -o unf000.txt
+          head -11 hard000.txt > hard0.xsb    # first hard puzzle, one level
+          head -11 unf000.txt > unf0.xsb      # first unfiltered puzzle, one level
+          for f in hard0.xsb unf0.xsb; do
+            sol=$(./qwenban solve "$f")
+            echo "$f: $sol"
+            ./qwenban --headless --level 1 --moves "$sol" --file "$f" | tail -n 1 | grep -qx solved
+          done
+          # The Wiki example solves to one right push.
+          ./qwenban solve testdata/wiki.xsb | grep -iq '^r$'

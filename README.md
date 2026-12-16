@@ -2,16 +2,18 @@
 
 A Sokoban game for your terminal, written in Go. One hundred puzzles from
 DeepMind's Boxoban set are built in; push the boxes with the keyboard, from
-the first puzzle to the last.
+the first puzzle to the last. A built-in solver prints solutions
+(`qwenban solve`), hints the next push while you play (`h`), plays your own
+level files (`qwenban play file.xsb`) and keeps your progress.
 
 ## Install
 
 From a release: download the `qwenban-linux-amd64` binary of the
-[v0.1.0](../../releases/tag/v0.1.0) release, make it executable and run it:
+[v0.2.0](../../releases/tag/v0.2.0) release, make it executable and run it:
 
 ```sh
 chmod +x qwenban-linux-amd64
-./qwenban-linux-amd64 --version    # -> 0.1.0
+./qwenban-linux-amd64 --version    # -> 0.2.0
 ```
 
 From source (Go 1.27 or newer), at the repo root:
@@ -19,7 +21,7 @@ From source (Go 1.27 or newer), at the repo root:
 ```sh
 go build -o qwenban .
 ./qwenban --version
-# 0.1.0
+# 0.2.0
 ```
 
 No output from `go build` means success. The only dependency outside the
@@ -36,6 +38,14 @@ qwenban — Boxoban levels
     3/100
     ...
 arrows/W-S select   Enter play   q quit
+```
+
+Solved levels carry their best result:
+
+```
+qwenban — Boxoban levels
+>   1/100 ✓ best 23 moves
+    2/100
 ```
 
 - arrow keys or `W`/`S` move the `>` selection, `Enter` starts the selected
@@ -60,7 +70,7 @@ and the key hints. Level 1, before any move:
 ##########
 
 Level 1/100  moves 0  pushes 0
-arrows/WASD move  u undo  r restart  Esc list  q quit
+arrows/WASD move  h hint  u undo  r restart  Esc list  q quit
 ```
 
 - arrow keys or `W A S D` move the player one square; walking into a box
@@ -80,6 +90,12 @@ arrows/WASD move  u undo  r restart  Esc list  q quit
 - `u` undoes the last move (a push is undone with the box), as many times
   as there are moves; `r` restarts the level. Both keep working after the
   level is solved.
+- `h` asks for a hint: the solver works out the position from where you
+  stand, marks the box to push next on the board (reverse video) and the
+  status line names the push — `hint: push the box at row 8, column 6 up`
+  (rows and columns count from 1). A position that cannot be solved any
+  more says `no solution from here: u undo, r restart`; `u` or `r` and a
+  fresh `h` lead on.
 - when every box is on a goal the status line says
   `Solved in 23 moves, 15 pushes. Enter: next level` (your own counts);
   `Enter` starts the next level (after level 100, back to the list).
@@ -109,7 +125,7 @@ arrows/WASD move  u undo  r restart  Esc list  q quit
 
   ```sh
   ./qwenban --version
-  # 0.1.0        (exit 0)
+  # 0.2.0        (exit 0)
   ```
 
 - A level number outside 1–100, or an unknown flag, gives a one-line error
@@ -122,12 +138,57 @@ arrows/WASD move  u undo  r restart  Esc list  q quit
   # qwenban: flag provided but not defined: -bogus   (exit 1)
   ```
 
+## Solving and hints
+
+`qwenban solve FILE` reads the first level of a standard Sokoban level file
+and prints a winning line of `l u r d` letters — upper case where a box is
+pushed — then exits 0. A level that cannot be solved prints `no solution`
+and exits 1:
+
+```sh
+printf '#####\n#@$.#\n#####\n' > /tmp/one.xsb
+./qwenban solve /tmp/one.xsb
+# R        (exit 0)
+```
+
+The solver is the program's own code (A* over push states with deadlock
+pruning); it solves the hard Boxoban puzzles in well under a second. While
+playing, `h` asks the same solver for the position you are in and marks the
+box to push next — see [Playing](#playing).
+
+## Your own level files
+
+`qwenban play FILE` opens the level list for the levels in FILE — titled by
+the file name, numbered from 1 — and plays them like the built-ins:
+
+```sh
+./qwenban play testdata/classic.xsb
+```
+
+Level files are the standard Sokoban format: `.xsb`, `.sok` and `.txt`,
+rows of `# @ + $ * .` and spaces, levels separated by blank lines or by
+titles and `;` comments (Boxoban `; N` headers included); rows may differ
+in length. Every level must hold one player, the same number of boxes and
+goals, and be closed by walls; anything else gives a one-line error naming
+the file and the level, exit 1:
+
+```sh
+./qwenban solve empty.xsb
+# qwenban: empty.xsb: no levels in file        (exit 1)
+```
+
+Progress is kept per level set under `$XDG_DATA_HOME/qwenban/` (default
+`~/.local/share/qwenban/`): each solved level is marked `✓ best N moves`
+in its file's list, and the marks survive restarts of the program. The
+built-in levels keep their own progress the same way.
+
 ## Headless mode
 
 For checks without a terminal:
 
 ```sh
 qwenban --headless --level N --moves <moves>
+qwenban --headless --level N --moves <moves> --file FILE   # a level file's levels
 ```
 
 Moves are the standard Sokoban letters `l u r d`, either case (upper case

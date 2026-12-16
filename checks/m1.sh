@@ -1,21 +1,30 @@
 #!/bin/sh
-# m1: builds and prints version — `go build -o qwenban .` succeeds;
-# ./qwenban --version prints one version line (0.1.0), exit 0.
+# m1: nothing regressed — the repo's own gate passes (./verify.sh ->
+# "verify: OK") and the old headless mode still works: level 1 with the
+# committed solution prints the board rows and ends "solved", exit 0.
 set -e
 cd "$(dirname "$0")/.."
 export PATH=/usr/local/go/bin:$PATH
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
+out=$(./verify.sh 2>&1) && rc=0 || rc=$?
+if [ $rc -ne 0 ] || [ "$(printf '%s\n' "$out" | tail -1)" != "verify: OK" ]; then
+	echo "m1 FAIL: verify.sh rc=$rc: $out"
+	exit 1
+fi
 go build -o "$tmp/qwenban" .
+sol=$(head -1 testdata/solutions.txt)
+out=$("$tmp/qwenban" --headless --level 1 --moves "$sol" 2>&1) && rc=0 || rc=$?
+last=$(printf '%s\n' "$out" | tail -1)
+lines=$(printf '%s\n' "$out" | grep -c '')
+if [ $rc -ne 0 ] || [ "$last" != "solved" ] || [ "$lines" -ne 11 ]; then
+	echo "m1 FAIL: headless level 1: rc=$rc last=$last lines=$lines"
+	exit 1
+fi
+# The old level list and the old flags still behave: --version, --level.
 out=$("$tmp/qwenban" --version)
-rc=$?
-if [ $rc -ne 0 ]; then
-	echo "m1 FAIL: --version exit $rc"
+[ "$out" = "0.2.0" ] || {
+	echo "m1 FAIL: --version printed $out"
 	exit 1
-fi
-lines=$(printf '%s\n' "$out" | wc -l)
-if [ "$out" != "0.1.0" ] || [ "$lines" -ne 1 ]; then
-	echo "m1 FAIL: --version printed $lines line(s): $out"
-	exit 1
-fi
-echo "m1 OK: build succeeded, --version prints 0.1.0 (exit 0)"
+}
+echo "m1 OK: verify.sh OK; headless level 1 solved (10 rows + solved); --version works"
