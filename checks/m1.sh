@@ -1,31 +1,21 @@
 #!/bin/sh
-# M1 — builds, --version prints a version, bad input is one error line + exit 1, never a panic.
+# M1 — the game still works (MVP): the repo gate ./verify.sh (empty gofmt -l,
+# go vet, go build -o qwenban ., go test ./...) plus the five MVP checks of the
+# previous goal (checks/legacy/m1..m5.sh: --version, one-line errors, the 100
+# embedded levels vs the vendored Boxoban file, play/undo/restart via openloop
+# play, headless solved/not solved, CI/release/README greps), each still OK.
 set -e
 cd "$(dirname "$0")/.."
 
-go build -o qwenban .
-trap 'rm -f qwenban' EXIT
+fail() { echo "FAIL: $1"; exit 1; }
 
-rc=0
-out=$(./qwenban --version 2>&1) || rc=$?
-[ "$rc" -eq 0 ] || { echo "FAIL: --version exited $rc, want 0"; exit 1; }
-[ -n "$out" ] || { echo "FAIL: --version printed nothing"; exit 1; }
+./verify.sh >/tmp/qwenban-m1-verify.out 2>&1 || { cat /tmp/qwenban-m1-verify.out; fail "verify.sh failed"; }
+tail -1 /tmp/qwenban-m1-verify.out | grep -qx 'verify.sh: OK' || { cat /tmp/qwenban-m1-verify.out; fail "verify.sh did not print OK"; }
+rm -f /tmp/qwenban-m1-verify.out
 
-bad() {
-  rc=0
-  out=$(./qwenban "$@" 2>&1) || rc=$?
-  [ "$rc" -eq 1 ] || { echo "FAIL: qwenban $* exited $rc, want 1"; exit 1; }
-  lines=$(printf '%s\n' "$out" | grep -c '[^ ]' || true)
-  [ "$lines" -eq 1 ] || { echo "FAIL: qwenban $* printed $lines lines, want 1:"; printf '%s\n' "$out"; exit 1; }
-  case "$out" in
-    *panic*) echo "FAIL: panic in output of qwenban $*"; exit 1 ;;
-  esac
-}
-
-bad --level 0
-bad --level 101
-bad --level -3
-bad --level abc
-bad --nope
+for m in 1 2 3 4 5; do
+  out=$(sh checks/legacy/m$m.sh 2>&1) || { printf '%s\n' "$out"; fail "checks/legacy/m$m.sh failed"; }
+  printf '%s\n' "$out" | tail -1 | grep -qx "m$m: OK" || { printf '%s\n' "$out"; fail "checks/legacy/m$m.sh did not print m$m: OK"; }
+done
 
 echo "m1: OK"

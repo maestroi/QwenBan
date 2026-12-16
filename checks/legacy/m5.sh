@@ -7,7 +7,7 @@
 # licence. (Resize-while-playing is verified by hand — openloop play has no
 # resize step — see NOTES.md.)
 set -e
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/../.."
 trap 'rm -f qwenban' EXIT
 
 fail() { echo "FAIL: $1"; exit 1; }

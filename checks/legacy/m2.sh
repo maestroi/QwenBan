@@ -3,7 +3,7 @@
 # file row for row (fidelity test vs the vendored copy, offline); LICENSE ships
 # beside the level data.
 set -e
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/../.."
 
 [ -f internal/levels/LICENSE ] || { echo "FAIL: internal/levels/LICENSE missing"; exit 1; }
 grep -qi "apache license" internal/levels/LICENSE || { echo "FAIL: LICENSE is not Apache-2.0"; exit 1; }

@@ -5,7 +5,7 @@
 # level, q quits leaving the terminal as it was (shell still answers).
 # Driven with openloop play; exits 0 exactly when every step passes.
 set -e
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/../.."
 
 go build -o qwenban .
 trap 'rm -f qwenban' EXIT

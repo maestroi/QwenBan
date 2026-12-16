@@ -4,7 +4,7 @@
 # exit 0; a letter that is no move: one error line, exit 1; a blocked move
 # does nothing, as in the game.
 set -e
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/../.."
 
 go build -o qwenban .
 trap 'rm -f qwenban' EXIT
