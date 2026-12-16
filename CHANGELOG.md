@@ -4,6 +4,9 @@
 
 First release of `qwenban`, a Sokoban game for the terminal.
 
+- Install: download the linux amd64 binary `qwenban-linux-amd64` from
+  GitHub Releases (every `v*` tag publishes one, with this section as
+  the release notes), or build from source with Go 1.27+.
 - 100 built-in levels: puzzles 0–99 of DeepMind's Boxoban
   `unfiltered/test/000.txt` (commit 78011d8), embedded in the binary;
   the Apache-2.0 LICENSE ships next to them in `levels/`.

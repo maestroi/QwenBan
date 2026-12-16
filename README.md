@@ -7,7 +7,19 @@ library plus `golang.org/x/term`.
 
 ## Install
 
-Needs Go 1.27 or newer. Build at the repo root:
+Pick one.
+
+**Download a release** (linux x86_64): every `v*` tag publishes the
+binary `qwenban-linux-amd64` as a GitHub Release
+(https://github.com/maestroi/QwenBan/releases). Download it, make it
+executable and run it:
+
+```sh
+chmod +x qwenban-linux-amd64
+./qwenban-linux-amd64
+```
+
+**Build from source.** Needs Go 1.27 or newer. Build at the repo root:
 
 ```sh
 go build -o qwenban .
@@ -51,6 +63,10 @@ The status line reads `Level N/100  moves M  pushes P`; when every box
 is on a goal it reads `Solved in M moves, P pushes. Enter: next level`.
 The board uses the standard Sokoban characters: `#` wall, `@` player,
 `+` player on a goal, `$` box, `*` box on a goal, `.` goal, space floor.
+The level list scrolls as the selection moves (about 15 levels fit in a
+40-row terminal), and resizing the terminal while playing redraws the
+board and the status line in place. If you downloaded a release, run
+`./qwenban-linux-amd64` where these say `./qwenban`.
 
 ## Headless mode
 

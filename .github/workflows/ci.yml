@@ -11,6 +11,14 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version: '1.27'
+      - name: Cache the Go build and module cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/go-build
+            ~/go/pkg/mod
+          key: ${{ runner.os }}-go-${{ hashFiles('**/go.sum') }}
+          restore-keys: ${{ runner.os }}-go-
       - name: gofmt (must be empty)
         run: |
           out=$(gofmt -l .)
@@ -25,6 +33,8 @@ jobs:
         run: go vet ./...
       - name: go test
         run: go test ./...
+      - name: verify.sh (the repo's own gate)
+        run: ./verify.sh
       - name: headless outcomes
         run: |
           go build -o qwenban .
