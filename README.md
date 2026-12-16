@@ -12,7 +12,7 @@ From a release: every `v*` tag publishes a GitHub Release with `qwenban-linux-am
 
 ```sh
 tar -xzf qwenban-linux-amd64.tar.gz
-./qwenban --version   # prints the tag's version, e.g. 0.1.0
+./qwenban --version   # prints the tag's version, e.g. 0.2.0
 ```
 
 Or build from source with Go 1.27 (`go version` → `go1.27.0 linux/amd64`):
@@ -143,6 +143,7 @@ The solver is the program's own code (an A* search over pushes — no external s
 programs or libraries); the hard Boxoban puzzles solve in milliseconds:
 
 ```sh
+$ awk '/^; /{next} $0==""{exit} {print}' internal/levels/testdata/hard-000.txt > hard0.xsb
 $ time ./qwenban solve hard0.xsb
 UUddLLrruuLrddlluUruuruulDDrDDllddrrUUUUluurDldDrdddlluuRuuurD
 real	0m0.005s
@@ -267,6 +268,7 @@ LICENSE ships beside the level data (`internal/levels/LICENSE`).
 
 ## Check it yourself
 
-[TRY-IT.md](TRY-IT.md) walks a person through every promise of the game — playing
-level 1 to solved, the level fidelity test, headless mode, quitting and resize —
-with the exact keys and real output for each step.
+[TRY-IT.md](TRY-IT.md) walks a person through every promise of this goal — playing
+level 1 to solved and undoing it, the solver on both Boxoban sets, the hint key,
+your own level files and the progress marks that survive a restart — with the exact
+keys and real output for each step.

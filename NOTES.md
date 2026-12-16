@@ -100,3 +100,29 @@
 - [qa] QA-PASS — phantom-levels fix (89a1488): `./verify.sh` → "verify.sh: OK" rc=0 (gofmt/vet/build/test; all internal/tui tests PASS). | Item check verbatim (`openloop play --size 100x40 -- ./qwenban play /tmp/qbux-fix.xsb`, 1-level file) → "play: 4 steps passed" rc=0; `absent "  -1"` holds. | 2-level own file via openloop play 100x40: list screen shows only `>   1` / `    2` (no phantoms), Enter → `Level 1/2` board = file rows, Right → `Solved in 1 moves, 1 pushes`, q → ended rc=0 (8 steps); Down×3 clamps at 2. | Built-in list unchanged: Down×40 → viewport 23…58, Down×99 → 65…100 with `> 100`, 0 phantom negatives, rc=0 both — overflow clamp still correct. | Red-first is real: /tmp copy with tui.go reverted to 89a1488^ → TestRenderListSmallFileOnlyRealLevels FAILS ("phantom negative level \"   -1\" drawn"); passes on HEAD. `sh checks/m5.sh`, `sh checks/m6.sh` → OK. | Notes (not rejects): my own first scripts had slips (extra q after exit, a merged step, binary removed by verify.sh's `rm -f` mid-QA) — all re-run clean; `Solved in 1 moves` plural is pre-existing cosmetic, out of this increment's scope.
 - [ux] Re-check of the 2-level own file (fresh tester, blind; played before reading notes): own 2-level file (wiki `#####` example + 7×5 room), fresh XDG_DATA_HOME; openloop play 100x40, 21 steps rc=0 — list `qwenban - mine.xsb` shows only `> 1` / `2` (no phantom -33…0, the fix holds), Enter → `Level 1/2`, Right → `Solved in 1 moves, 1 pushes`, Enter → `Level 2/2`, Down Down Right → `Solved in 3 moves`, Enter → list `✓ best 1 moves` + `✓ best 3 moves`; q → ended rc=0, shell answered. Restart same XDG, 4 steps rc=0 → both ✓ marks persist. No args → built-in list 1-100, q rc=0; `--help` → one-line `unknown flag` rc=1 (README documents none, legend lists keys). Flicker: raw recording one `\e[2J` on entry only (alt screen once).
 - [ux] Verdict: this re-check met — M5 "numbered from 1" holds in play, M6 marks survive restart, rc=0 throughout. No new gaps seen; no fix items filed. Evidence: .git/openloop-evidence/ux/M7-1216-1404-re-check-a-fresh-tester/01–08 (all text, <1 KB); raw pty recording kept in /tmp/opencode/raw.txt only.
+- [devops] Release prep (goal 2), 1216-1417 — docs/manifest only; no source, tests or verify.sh touched; nothing pushed, no tag created.
+  Suggested tag: **v0.2.0** — no `v*` tag exists yet (`git tag -l 'v*' --sort=-v:refname | head -1` is empty), VERSION says 0.2.0 and the CHANGELOG's top section is `## 0.2.0` (item check `grep -q "^## $(cat VERSION)" CHANGELOG.md` passes), so 0.2.0 is newer than the last release and stays; a person merges, OpenLoop tags the merge.
+  What changed: TRY-IT.md rewritten for this goal — every step from checks m1–m8 and the play evidence (M3-1216-1335, M5-1216-1345, M7-1216-1355, M7-1216-1404 named), covering all four "Success looks like" outcomes, ending with Quit; it is committed after GOAL.md (4ecc3d0), the old file being goal-1's and predating it. ARCHITECTURE.md now matches the code: six packages (+ levelset, solver, progress), the `solve FILE`/`play FILE` commands and flags, `Run(set *levelset.Set, startLevel int)`, the new API sketch and test list. README: release example 0.2.0; the hard-puzzle solve block now shows how to make hard0.xsb from the vendored testdata (reproducible from a fresh clone — re-ran: same solution, real 0m0.005s); the TRY-IT pointer reworded — every other README quote re-run in a fresh clone and real. CHANGELOG unchanged (`## 0.2.0` already lists this goal's user-facing changes). Workflows unchanged and verified (M8's local proof stands).
+  Ran locally (real output):
+  - `./verify.sh` → `verify.sh: OK`; `sh checks/m1.sh … checks/m8.sh` → each `mN: OK` rc=0 (m4 85 play steps, m5 2×12, m6 12+6; m8 runs the workflows' own steps in a fresh clone: tag-vs-VERSION v0.2.0 MATCH / v9.9.9 rejected, CHANGELOG-notes awk, ci.yml solver outcome replaying both sets).
+  - YAML: both workflows parse (`python3 -c "import yaml; yaml.safe_load(...)"`); actionlint not installed (`command -v actionlint` empty).
+  - REFERENCES.md: all four links answer HTTP 200 (curl) — none dropped.
+  Fresh clone (README's own instructions, `git clone . $(mktemp -d)` at d826a0f):
+  ```
+  $ go build -o qwenban .        # no output, rc=0
+  $ ./qwenban --version
+  dev
+  $ ./qwenban --headless --level 1 --moves u | tail -n 1
+  not solved
+  $ ./qwenban --headless --level 1 --moves UUUUdddrUUUURdrUlULLLdR | tail -n 1
+  solved
+  $ ./qwenban --level 0
+  qwenban: level 0 out of range 1-100   (rc=1)
+  $ GOPROXY=off go test ./internal/levels/ -v
+  --- PASS: TestAllMatchPinnedBoxobanFile (0.00s)
+  --- PASS: TestLevelShape (0.00s)
+  $ go build -trimpath -ldflags "-s -w -X main.version=$(cat VERSION)" -o qwenban-rel . && ./qwenban-rel --version
+  0.2.0
+  ```
+  Also in the clone, every README/TRY-IT shell quote re-run: `solve wiki.xsb` → `R` (rc 0), `dead.xsb` → `no solution` (rc 1); empty/open/mismatch.xsb → the three one-line errors (rc 1); the first-ten loop over both vendored sets → 20 solves, every replay ends `solved` (e.g. unfiltered p00 `UUUruuuRlddrUUddldlUUruLLdrddddrUUU`, hard p00 `UUddLLrruu…uuurD`). TUI via openloop play 100x40 (all rc=0, screens captured): list → Enter → level 1 → `h` → `hint: push the box at row 8, column 6 up` + `#####& ###` → r → 23 WASD keys → `Solved in 23 moves, 15 pushes. Enter: next level` → u → `moves 22  pushes 14` → d → solved again → Enter → `Level 2/100` → Esc → `✓ best 23 moves` → q; restart with the same XDG_DATA_HOME → the mark is still there; room.xsb (20×10, eight boxes, `; 0` header) → the solver's keys → `Solved in 58 moves, 8 pushes`; `wwwwwwswdwaa` then `h` → `no solution from here: u undo, r restart`.
+  Untestable from here (no push/tag): the GitHub Actions runs themselves (cache step, action-gh-release publish) and a real tag build; the commands they run are verified locally as above.
