@@ -1,6 +1,6 @@
 # TRY-IT — qwenban
 
-The guide to checking qwenban yourself: build it (or take a release binary), then follow the numbered steps. Each step shows the exact command or keys to type and the real output to expect. The outputs below were recorded from real runs: the 0.1.0 sessions (headless checks `sh checks/m3.sh`, `m5.sh`; the 25-step arrow-key journey under `.git/openloop-evidence/devops/tryit/`; first-play sessions under `.git/openloop-evidence/ux/`) and the 0.2.0 runs of steps 1, 2, 16–21 below. Milestone proofs (`sh checks/m1.sh` … `m6.sh` and `sh checks/s-m1.sh` … `s-m6.sh`, one per ACCEPTANCE.md milestone) are listed in CHECKS.md.
+The guide to checking qwenban yourself: build it (or take a release binary), then follow the numbered steps. Each step shows the exact command or keys to type and the real output to expect. The outputs below were recorded from real runs: the 0.1.0 sessions (headless checks `sh checks/m3.sh`, `m5.sh`; the 25-step arrow-key journey under `.git/openloop-evidence/devops/tryit/`; first-play sessions under `.git/openloop-evidence/ux/`) and the 0.2.0 runs of steps 1, 2, 15–20 below. The CLI and level-file examples, `./verify.sh` and `sh checks/s-m6.sh` (step 21), and the checks `s-m2`, `s-m3`, `s-m4`, `s-m5` were re-run on the current tree on 2026-12-16 (after the level-validation fixes): every check prints OK and every quoted output is unchanged. Milestone proofs (`sh checks/m1.sh` … `m6.sh` and `sh checks/s-m1.sh` … `s-m6.sh`, one per ACCEPTANCE.md milestone) are listed in CHECKS.md.
 
 ## Build
 
@@ -95,6 +95,8 @@ qwenban: level 0 out of range 1..100
 $ sh checks/m4.sh
 m4: OK (100 levels match the pinned Boxoban file row for row)
 ```
+
+(Re-run 2026-12-16 inside `sh checks/s-m6.sh`: `s-m6: OK`, so m4 passed there too.)
 
 ## Play
 
@@ -233,6 +235,8 @@ qwenban: other.xsb: level 1 has 1 boxes and 2 goals
 1
 ```
 
+(These exact lines print on the current tree, re-run 2026-12-16.) The classic files play end to end in `sh checks/s-m4.sh`: the Wiki example — list `1 level from wiki.xsb`, Enter, one Right → `Solved in 1 moves` — and a 20×10 level with eight boxes, whose 20-wide board appears on screen in the standard characters; a Boxoban-style `; N` file plays the same way. Re-run 2026-12-16: `s-m4: OK`.
+
 20. Progress is kept between sessions. Solve the level of `t.xsb` (Right), quit, and start `./qwenban play t.xsb` again: the list marks the solved level with `✓` and the best result, and the data file lives under `$XDG_DATA_HOME/qwenban/` (default `~/.local/share/qwenban/`), one per level source:
 
 ```
@@ -242,6 +246,29 @@ Levels 1–1 of 1
 >   1 ✓ best 1 moves
 ```
 
+(Re-run 2026-12-16: `sh checks/s-m5.sh` → `s-m5: OK` — the mark appears after the restart and a re-solve does not lower the best.)
+
+21. Nothing else broke: the repo gate and every earlier check still pass on this tree:
+
+```
+$ ./verify.sh
+==> gofmt -l .
+==> go vet ./...
+==> go build -o <tmp>/qwenban .
+==> go test ./...
+ok  	qwenban	(cached)
+ok  	qwenban/internal/game	(cached)
+ok  	qwenban/internal/levels	(cached)
+ok  	qwenban/internal/progress	(cached)
+ok  	qwenban/internal/solve	(cached)
+ok  	qwenban/internal/xsb	(cached)
+verify.sh: OK
+$ sh checks/s-m6.sh
+s-m6: OK
+```
+
+(`./verify.sh` is gofmt, vet, build and test; `sh checks/s-m6.sh` additionally re-runs the earlier milestone checks m1–m6 — level source, headless rows, bad-input errors, version 0.2.0, CI and release workflows, README coverage. Both run on 2026-12-16, after the fixes.)
+
 ## Quit
 
-21. Press `q` (from a level or from the list). The program ends with exit code 0 and the terminal is exactly as it was: cursor shown, screen restored, shell answering — the play runs above end on `ended` with code 0, and the first-play session's screen was the pre-launch filler again (`.git/openloop-evidence/ux/1216-2105-First-play-a-fresh-tester/`). That is how to quit; nothing to clean up.
+22. Press `q` (from a level or from the list). The program ends with exit code 0 and the terminal is exactly as it was: cursor shown, screen restored, shell answering — the play runs above end on `ended` with code 0, and the first-play session's screen was the pre-launch filler again (`.git/openloop-evidence/ux/1216-2105-First-play-a-fresh-tester/`). That is how to quit; nothing to clean up.
