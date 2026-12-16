@@ -2,7 +2,7 @@
 
 Fast path: a solo session built toward the whole goal; these items judge it independently. A failing check or a tester's fix item sends the loop back to its normal path.
 
-- [ ] [ux] First play: a fresh tester, blind to the author's notes, installs the product the way the README says and uses it like a first-time person (for a game: plays it), and judges whether it is what such a person expects and what GOAL.md promises
+- [x] [ux] First play: a fresh tester, blind to the author's notes, installs the product the way the README says and uses it like a first-time person (for a game: plays it), and judges whether it is what such a person expects and what GOAL.md promises
 - [ ] fix: `qwenban solve` and `--headless --file` must validate level files like `play` does — a level not closed by walls gives the one-line error naming file and level and exit code 1, never a solution or a played board (check: `sh -c 'printf "#####\n#@$.\n#####\n" > /tmp/uxopen.xsb; ./qwenban solve /tmp/uxopen.xsb >/dev/null 2>&1; a=$?; ./qwenban --headless --file /tmp/uxopen.xsb --level 1 >/dev/null 2>&1; b=$?; test $a -eq 1 -a $b -eq 1'`)
 - [ ] fix: `qwenban solve` must report a file whose later level is invalid (e.g. level 2 has 1 boxes and 2 goals) with the one-line error and exit code 1, not silently solve level 1 (check: `sh -c 'printf "#####\n#@$.#\n#####\n\n#####\n#@$..#\n#####\n" > /tmp/uxmis.xsb; ./qwenban solve /tmp/uxmis.xsb >/dev/null 2>&1; test $? -eq 1'`)
 - [ ] [ux] re-check: rerun both fix checks above (they must pass), then the first-play session (list → Enter → arrows solve level 1 → h → Esc → q) to confirm nothing else changed
