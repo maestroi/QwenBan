@@ -1,0 +1,30 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+      # The repo gate, all four in one step: gofmt -l ., go vet ./...,
+      # go build -o <tmp>/qwenban ., go test ./...
+      - name: Verify (./verify.sh)
+        run: ./verify.sh
+      - name: Build the binary for the headless checks
+        run: go build -o qwenban .
+      - name: Headless levels
+        run: |
+          set -e
+          for n in 1 50 100; do
+            out="$(./qwenban --headless --level "$n" --moves '')"
+            printf '%s\n' "$out"
+            [ "$(printf '%s\n' "$out" | wc -l)" = 11 ]
+            [ "$(printf '%s\n' "$out" | tail -1)" = "not solved" ]
+          done

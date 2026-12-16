@@ -1,0 +1,2 @@
+Check: sh -c 'go build -o /tmp/opencode/bin/qwenban . && printf "wait 1\nscreen /tmp/opencode/l.txt\nkey q\nended\n" | /home/openloop/.local/bin/openloop play --size 100x40 -- /tmp/opencode/bin/qwenban >/dev/null 2>&1 && grep -Eq "of 100|/100" /tmp/opencode/l.txt'
+Real output: CHECK-PASS (exit 0); /tmp/opencode/l.txt line 2: Levels 1–15 of 100; ./verify.sh: OK

@@ -1,0 +1,17 @@
+# openloop: build output, caches and debug dumps never belong in git
+qwenban
+qwenban-linux-amd64
+node_modules/
+__pycache__/
+*.pyc
+*.o
+*.so
+*.dylib
+*.dll
+*.exe
+*.rlib
+*.rmeta
+*.profraw
+*.dmp
+core
+.DS_Store
