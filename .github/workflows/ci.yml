@@ -1,0 +1,41 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: go build
+        run: go build -o qwenban .
+      - name: go vet
+        run: go vet ./...
+      - name: go test
+        run: go test ./...
+      - name: gofmt -l empty
+        run: |
+          out=$(gofmt -l .)
+          if [ -n "$out" ]; then
+            echo "gofmt needed on:"
+            echo "$out"
+            exit 1
+          fi
+      - name: headless outcomes
+        run: |
+          go build -o qwenban .
+          # puzzle 0, one push up: not solved
+          ./qwenban --headless --level 1 --moves u | tail -n 1 | grep -qx not solved
+          # puzzle 0, known solution (23 moves): solved
+          ./qwenban --headless --level 1 --moves UUUUdddrUUUURdrUlULLLdR | tail -n 1 | grep -qx solved
+          # a later level exists and plays: not solved
+          ./qwenban --headless --level 100 --moves l | tail -n 1 | grep -qx not solved
+          # a letter that is no move: one error line, exit 1
+          rc=0
+          ./qwenban --headless --level 1 --moves x >/dev/null 2>&1 || rc=$?
+          [ "$rc" -eq 1 ]
