@@ -22,3 +22,8 @@ jobs:
         run: |
           go build -o qwenban .
           ./scripts/headless_check.sh ./qwenban
+      # Dry-run the release workflow's mechanism (tag stamped into --version,
+      # CHANGELOG section extracted) so drift is caught on CI before a person
+      # pushes the real v0.1.0 tag; pushing a tag is never the loop's job.
+      - name: release dry-run
+        run: sh scripts/release_check.sh

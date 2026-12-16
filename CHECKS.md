@@ -9,3 +9,4 @@
 - **m5** (M5): `sh checks/m5.sh`
 - **m6** (M6): `sh checks/m6.sh`
 - **m7** (M7): `sh checks/m7.sh`
+- **release-dry-run**: `sh scripts/release_check.sh` — the release workflow's mechanism (tag stamped into `--version`, CHANGELOG `## 0.1.0` notes extracted) dry-run against the manifest version; fails on a tree whose CHANGELOG lost the section.
