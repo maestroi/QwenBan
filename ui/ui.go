@@ -236,8 +236,8 @@ func (a *app) drawList(b *strings.Builder) {
 	a.line(b, "")
 	const window = 12
 	start := a.sel - 1 - window/2
-	if start < 0 {
-		start = 0
+	if start < 1 {
+		start = 1
 	}
 	if start > levels.Count-window {
 		start = levels.Count - window
