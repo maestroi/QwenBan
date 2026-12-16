@@ -1,0 +1,41 @@
+# DONE — goal met (qwenban 0.2.0: solver, hints, own level files, progress)
+
+Re-proven by the lead on 2026-12-16, every ground-truth check run once, all green.
+GOAL.md "Success looks like" 1–4 map to the passing checks: (1) nothing broken →
+verify.sh + m1–m8; (2) solve both Boxoban sets in seconds, solutions replay to
+`solved` → m9 + m14; (3) hint key → m10; (4) play own files + progress survives →
+m11 + m12. "Done means": version 0.2.0, README/CHANGELOG/CI/release-workflow →
+m15, m1. The v* tag itself is a person's act after merge; m15 proves the local
+side (workflow file + version), and the DONE gate re-runs it with the tag set.
+
+## Evidence (command → key real output)
+
+- `sh ./verify.sh` → `verify: ok` (gofmt ok, go vet, go test all `ok` for
+  game/levels/progress/solver/tui, go build ok)
+- `sh checks/m1.sh` → `m1: ok` (version line; `--level 0/101/abc/--level/--nope`
+  each one error line, exit 1)
+- `sh checks/m2.sh` → `m2: ok`
+- `sh checks/m3.sh` → `m3: ok`
+- `sh checks/m4.sh` → `m4: ok`
+- `sh checks/m5.sh` → `m5: ok`
+- `sh checks/m6.sh` → `m6: ok`
+- `sh checks/m7.sh` → `m7: ok`
+- `sh checks/m8.sh` → `m8: ok` (old game m1–m7 loop with no FAIL + headless
+  oracle `--headless --level 1 --moves rr` → 10 rows + solved/not solved, exit 0)
+- `sh checks/m9.sh` → `m9: ok` (Wiki example solves to `R`; cornered box →
+  `no solution`, exit 1)
+- `sh checks/m10.sh` → `m10: ok` (`h` marks box + names push; deadlock push →
+  `no solution from here: u undo, r restart`; `u` then `h` hints again)
+- `sh checks/m11.sh` → `m11: ok` (Wiki example + 20×10 eight-box level play to
+  their solved status)
+- `sh checks/m12.sh` → `m12: ok` (progress.json under $XDG_DATA_HOME/qwenban;
+  `best 1 moves` mark survives restart)
+- `sh checks/m13.sh` → `m13: ok` (empty file, open level, 2 boxes/1 goal: one
+  error line naming file and level, exit 1, no panic)
+- `sh checks/m14.sh` → `m14: ok` (first ten of unfiltered/test/000.txt and
+  hard/000.txt fetched from the pinned REFERENCES.md URL, each solved in
+  seconds, every solution replays to `solved`)
+- `sh checks/m15.sh` → `m15: ok` (`--version` → 0.2.0; README topics; CI
+  solver steps; v*-tag release workflow; CHANGELOG 0.2.0 section)
+- `sh -c 'go build -o qwenban . && { out=$(./qwenban --level 0 2>&1); rc=$?; echo "$out" | grep -q "out of range" && [ "$rc" -eq 1 ]; }'` → exit 0 (m1-boundary)
+- `./qwenban --version` → `0.2.0`
