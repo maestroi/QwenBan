@@ -3,7 +3,7 @@
 # empty gofmt -l and headless outcomes on a few levels, and a v* tag would
 # build the linux amd64 binary and publish a release with the CHANGELOG
 # section as notes (proven locally: workflow exists, local build, --version
-# prints the tag's version 0.1.0). README covers install, keys, headless
+# prints the tag's version 0.2.0). README covers install, keys, headless
 # mode, level source and licence; the Apache-2.0 LICENSE ships next to the
 # levels; the binary is never committed.
 set -eu
@@ -21,7 +21,7 @@ grep -Eq 'action-gh-release|gh release|create-release' "$wf" ||
 grep -q 'CHANGELOG' "$wf" || { echo "m7: $wf does not use the CHANGELOG as notes"; exit 1; }
 
 go build -o qwenban .
-[ "$(./qwenban --version)" = "qwenban 0.1.0" ] || { echo "m7: --version does not print 0.1.0"; exit 1; }
+[ "$(./qwenban --version)" = "qwenban 0.2.0" ] || { echo "m7: --version does not print 0.2.0"; exit 1; }
 
 for word in 'go build' '--level' '--headless' 'undo' 'restart' 'Boxoban' 'Apache' 'LICENSE'; do
 	grep -qi -- "$word" README.md || { echo "m7: README lacks: $word"; exit 1; }
