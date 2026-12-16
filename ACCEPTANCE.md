@@ -1,0 +1,16 @@
+# ACCEPTANCE.md — qwenban (terminal Sokoban in Go)
+
+No code in the repo yet [known: ls] — only GOAL.md, REFERENCES.md, TOOLS.md, verify.sh, .gitignore.
+GOAL.md names no local input files: there is no roms/ dir, no test inputs, no reference images in the repo [known: find].
+Its one input is remote: the Boxoban test set at the pinned URL in REFERENCES.md (raw.githubusercontent, commit 78011d8).
+Verified by fetch [known]: 12000 lines, 1000 `; N` headers; puzzle 0 is 10 rows of 10 chars, one @, four $, four . (e.g. row `## .   $.#`).
+Levels 1–100 must equal puzzles 0–99 of that file, row for row (GOAL.md). Sokoban chars `# @ + $ * . space` and solution letters `u d l r` (upper = push) per the Sokoban Wiki [from memory].
+Go 1.27.0 is installed [known: go version]; verify.sh gates gofmt/vet/build/test and passes trivially until go.mod exists [known].
+
+M1: Build prints version — `go build -o qwenban .` produces a binary; `./qwenban --version` prints one version line [known: GOAL.md]. Nothing playable yet.
+M2: One level plays (MVP) — `./qwenban` shows a plain-text list of levels 1–100 with one selected [from memory: expected screen]; Enter opens a level: 10×10 board of # @ $ . spaces with status line `Level N/100  moves M  pushes P` and a key hint line [known: GOAL.md]; arrows/WASD move @ one cell, walking into a wall does nothing. Check: run it, press Right, @ shifts one cell; press Up into a wall, nothing moves.
+M3: Pushes undo restart solve — walking into a $ pushes it when the square behind is free; u undoes a move/push, r restarts, both work after solving; the solved line reads `Solved in M moves, P pushes. Enter: next level`, Enter goes to the next level [known: GOAL.md]. Check: solve level 1 by hand (four boxes/four goals [known]), counters match moves made, u rolls back the last push.
+M4: All 100 Boxoban levels — list holds 100 levels; level N's board equals puzzle N-1 of the downloaded 000.txt row for row. Check: curl the URL to a file, script compares each built-in level's 10 rows against the file's puzzle block; diffs must be empty.
+M5: Headless mode works — `./qwenban --headless --level N --moves lUrD...` prints the final board, last line `solved` or `not solved`, exit 0; a letter that is no move gives a one-line error, exit 1 [known: GOAL.md]. Check: feed the recorded solution of a solved level → `solved`, exit 0; feed a letter walking into a wall → board unchanged; feed `x` → error, exit 1.
+M6: Clean errors and terminal restore — `./qwenban --level 101; echo $?` prints one error line and exits 1, unknown flag likewise; q/Esc from list or level leaves the terminal exactly as before (cursor shown, screen restored); a resize during play redraws the board [known: GOAL.md]. Check: run each command, watch the exit code, resize the window mid-level.
+M7: Shipped as release — CI on push/PR runs build, vet, test, gofmt, headless checks; a v0.1.0 tag publishes a GitHub Release with the linux amd64 binary and CHANGELOG notes; README covers install, keys, headless, level source and Apache-2.0 licence, with the Boxoban LICENSE shipped next to the levels [known: GOAL.md]. Check: Actions page green; Release page exists after a maintainer pushes the tag; `./qwenban --version` prints 0.1.0.
