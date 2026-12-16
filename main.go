@@ -16,6 +16,17 @@ import (
 // -ldflags "-X main.version=<tag without v>".
 var version = "0.1.0"
 
+// usage is the one-screen help printed by --help and -h.
+const usage = `qwenban — Sokoban in your terminal (100 levels)
+
+Keys:  arrows or WASD move   u undo   r restart   Esc back   q quit
+       in the level list: Up/Down or W/S select, Enter plays
+Flags: --level N     start at level N (level range 1..100, 1 = first puzzle)
+       --headless    print the final board and "solved", no terminal
+       --moves STR   apply moves (letters l u r d, either case)
+       --version     print the version
+`
+
 func main() {
 	os.Exit(run(os.Args[1:], os.Stdin, os.Stdout, os.Stderr))
 }
@@ -29,11 +40,14 @@ func run(args []string, stdin *os.File, stdout, stderr io.Writer) int {
 		moves    string
 		headless bool
 		wantVer  bool
+		wantHelp bool
 	)
 	for i := 0; i < len(args); i++ {
 		switch a := args[i]; a {
 		case "--version":
 			wantVer = true
+		case "--help", "-h":
+			wantHelp = true
 		case "--headless":
 			headless = true
 		case "--level":
@@ -55,6 +69,10 @@ func run(args []string, stdin *os.File, stdout, stderr io.Writer) int {
 		default:
 			return fail(stderr, "unknown flag %q", a)
 		}
+	}
+	if wantHelp {
+		fmt.Fprint(stdout, usage)
+		return 0
 	}
 	if wantVer {
 		fmt.Fprintln(stdout, version)
