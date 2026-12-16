@@ -1,4 +1,3 @@
-$ ./qwenban --headless --level 1 --moves "uuuuurulll" | sed -n '3p' | grep -q '+'
-exit=0
-row 3 = ##$+   $.#  (player on goal (3,2) renders '+', never '@')
-mutation-verified: with Rows() '+'→'@' the check exits 1 and both new tests FAIL; reverted → exit 0, PASS
+Check: ./qwenban --headless --level 1 --moves "urUUUUdrrululllrddrdddlUUUUlurrr" | tail -n1 | grep -qx solved
+Real output: last line "solved"; check-exit=0; wrong-input run (--moves "u") → check-exit=1 (can fail).
+Pinned by game/solution32_test.go (PASS; mutation Solved→false → FAIL), verified by ./verify.sh → "verify: OK".
