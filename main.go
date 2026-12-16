@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"os"
 	"strconv"
+
+	"qwenban/internal/levels"
 )
 
 // version is stamped at release build time with -ldflags "-X main.version=…".
@@ -56,8 +58,8 @@ func run(args []string) error {
 		}
 		return fmt.Errorf("level list not implemented yet")
 	}
-	if level < 1 || level > 100 {
-		return fmt.Errorf("level %d out of range 1-100", level)
+	if level < 1 || level > levels.Count() {
+		return fmt.Errorf("level %d out of range 1-%d", level, levels.Count())
 	}
 	if headless || moves != "" {
 		return fmt.Errorf("headless playback not implemented yet")
