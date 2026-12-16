@@ -6,8 +6,9 @@
 # stamps the tag into --version and publishes a GitHub Release with the
 # CHANGELOG section as notes; README covers install, keys, headless, the
 # Boxoban source and its licence; the Boxoban LICENSE ships next to the
-# levels; and the v0.1.0 tag exists (a person pushes it — until then this
-# check fails honestly).
+# levels; and the v0.1.0 tag exists on origin (judged by ls-remote, the only
+# place a pushed tag lives — a local tag alone means no Release; a person
+# pushes it, until then this check fails honestly).
 set -e
 here=$(cd "$(dirname "$0")/.." && pwd)
 tmp=$(mktemp -d)
@@ -49,7 +50,7 @@ need "$readme" "Apache" "README names the licence"
 
 test -s levels/LICENSE || { echo "m7: FAIL levels/LICENSE missing"; fails=$((fails + 1)); }
 
-if ! git tag --list "v0.1.0" | grep -q "v0.1.0"; then
+if ! git ls-remote --tags origin refs/tags/v0.1.0 2>/dev/null | grep -q "refs/tags/v0.1.0"; then
 	echo "m7: FAIL tag v0.1.0 not pushed — no GitHub Release exists yet (a person pushes the tag)"
 	fails=$((fails + 1))
 fi
