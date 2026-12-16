@@ -1,0 +1,3 @@
+sh -c 'go build -o /tmp/opencode/bin/qwenban . && (sleep 0.6; printf w; sleep 0.6) | timeout 5 script -q -c /tmp/opencode/bin/qwenban /tmp/opencode/fl.txt >/dev/null 2>&1; test "$(grep -o "$(printf "\033")\[2J" /tmp/opencode/fl.txt | wc -l)" -le 1'
+→ CHECK-PASS count=1 (grep -c of \e[2J in the script -q recording: 1, the entry clear)
+./verify.sh → verify.sh: OK; go test -run TestRedrawInPlace . → ok (red before the fix)
