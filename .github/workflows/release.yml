@@ -16,6 +16,13 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
+      - name: Tag matches VERSION
+        run: |
+          v="$(cat VERSION)"
+          if [ "v$v" != "$GITHUB_REF_NAME" ]; then
+            echo "tag $GITHUB_REF_NAME does not match VERSION ($v)"
+            exit 1
+          fi
       - name: Build linux amd64
         env:
           GOOS: linux

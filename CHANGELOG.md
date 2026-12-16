@@ -11,6 +11,10 @@ First release.
   resize redraw, terminal left as it was on quit.
 - Headless playback: `qwenban --headless --level N --moves <l u r d>` prints the final
   board and `solved`/`not solved`.
-- CI on push and PR: go build, go vet, go test, empty `gofmt -l`, headless outcomes;
-  `v*` tag builds the linux amd64 binary and publishes a GitHub Release with this
+- TRY-IT.md: a step-by-step guide for checking the game yourself, with the exact keys
+  and real output for every step.
+- CI on push and PR: `./verify.sh` (empty `gofmt -l`, go vet, go build, go test ./...)
+  with a cached build, plus headless outcomes on levels 1 and 100.
+- `v*` tag: the tag is checked against VERSION, the linux amd64 binary is built
+  (stamped with the tag's version) and published as a GitHub Release with this
   section as notes.
