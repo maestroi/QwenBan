@@ -1,0 +1,40 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.27'
+      - name: build
+        run: go build -o qwenban .
+      - name: vet
+        run: go vet ./...
+      - name: test
+        run: go test ./...
+      - name: gofmt
+        run: |
+          out=$(gofmt -l .)
+          if [ -n "$out" ]; then
+            echo "gofmt needed for:"
+            echo "$out"
+            exit 1
+          fi
+      - name: headless checks
+        run: |
+          set -e
+          sol=$(head -1 testdata/solutions.txt)
+          ./qwenban --headless --level 1 --moves "$sol" | tail -n 1 | grep -qx solved
+          ./qwenban --headless --level 2 --moves u | tail -n 1 | grep -qx 'not solved'
+          rc=0
+          ./qwenban --headless --level 1 --moves X 2>/dev/null || rc=$?
+          [ "$rc" -eq 1 ] || { echo "bad move: expected exit 1, got $rc"; exit 1; }
+          rc=0
+          ./qwenban --headless --level 0 --moves l 2>/dev/null || rc=$?
+          [ "$rc" -eq 1 ] || { echo "level 0: expected exit 1, got $rc"; exit 1; }
