@@ -23,3 +23,54 @@
   - Verdicts: M1 not met (`--level 0` opens the list in a tty; non-tty prints `terminal: inappropriate ioctl` — the m1 check only passes non-tty, where that line passes as the "error"); M2 met; M3 met (board 10x10, status/hint lines, wall no-op, push counting all ✓); M4 partial (undo/restart ✓; solved line cannot tell — did not solve level 1 blind); M5 partial (headless smoke ✓; rows-vs-000.txt cannot tell); M6 partial (clean quit ✓; resize cannot tell).
   - Gaps ranked: 1. `--level 0` silently opens the list; GOAL promises one error line + exit 1 for outside 1–100 (confirmed two ways: tty shows list, non-tty ioctl error). 2. Full clear per redraw: `script` recording counts 4 `\e[2J` on level (entry + 2 paced keys) and 5 on list (entry + 3 keys); GOAL convention says redraw in place — flicker over SSH. 3. `--help` is an unknown argument — a person's first instinct gets a terse error; keys live only in the README.
   - No fix items filed: no `- [x]` milestone exists in PLAN.md (no PLAN-archive.md) and no gap stops the play; gaps 1–3 recorded above for the loop.
+- [devops] 2026-12-16 — release prep for 0.1.0 (docs, manifest, release plumbing only; no source/tests/verify.sh touched, nothing pushed, no tag created).
+  - `.github/workflows/ci.yml` rewritten: push+PR run `./verify.sh` (gofmt, go vet, go test ./..., go build) with caching (setup-go `cache: true` + `actions/cache@v4` for `~/.cache/go-build`), then `go build -o qwenban .` and the headless outcome steps on levels 1 and 100. No steps left out: PLAN.md has no other open milestone, and every step passes on this tree today — run locally in the fresh clone below. `actionlint` is not installed (`command -v actionlint` → nothing); both workflows parse as YAML (`python3 -c yaml.safe_load`: ci.yml 6 steps, release.yml 6 steps).
+  - `.github/workflows/release.yml`: added a "tag matches the version in the manifest" step (tag `v$V` must equal `const version` in main.go); still builds linux/amd64 on `v*` and publishes with the CHANGELOG section via `gh release create`. Simulated locally with `GITHUB_REF_NAME=v0.1.0`: version match ok; the awk notes extraction produced the non-empty 0.1.0 section.
+  - `sh checks/m7.sh` (the repo's own check for the CI/README/release content, run after the rewrite) → `m7: ok`.
+  - README.md rewritten: install (Releases URL + build from source), every user-facing feature of GOAL.md (`qwenban`, `--level N`, `--version`, headless mode, all keys, board characters, status/solved lines, error behaviour, levels source + Apache-2.0 licence), each backed by a command run from the fresh clone below or by recorded play evidence (named `.git/openloop-evidence/ux/1216-1501-.../01–10`, checks m1–m6 in NOTES). Nothing removed that still holds; `--level 0` is not advertised (first-play gap: it opens the list).
+  - CHANGELOG.md: 0.1.0 section completed (all user-facing changes incl. `--level`/`--version`/errors and the release binary). `git tag -l 'v*' --sort=-v:refname | head -1` is empty — no release exists — so 0.1.0 stands, no bump. Suggested tag: **v0.1.0** (main.go `const version = "0.1.0"` = CHANGELOG `## [0.1.0]`; GOAL.md: "This goal ends with version 0.1.0").
+  - TRY-IT.md written from what the play tests and checks actually ran (m1–m7 outputs and ux evidence 01–10 above; nothing replayed): install/build, then numbered steps quoting the real outputs and naming the screens, covering all four "Success looks like" outcomes, with the first play's three known deviations noted, ending with how to quit. Committed after GOAL.md's last commit (5a9f063) per the gate rule.
+  - ARCHITECTURE.md: `Undo` signature corrected to `bool` (game.go:187) — the rest matched the code. REFERENCES.md: all four links answer (sokobano.de wiki serves the Puzzle format page; the three pinned raw.githubusercontent URLs were fetched at bootstrap, openloop.log) — none dropped.
+  - Fresh-clone proof — README install/run instructions followed alone, `git clone . $(mktemp -d)` at cddf57c, real output:
+    ```
+    == README: go build -o qwenban .
+    (no output; build ok)
+    == README: ./qwenban --version
+    0.1.0
+    == README errors: --level 101
+    qwenban: level 101 out of range 1-100
+    exit=1
+    == README errors: --nope
+    qwenban: unknown argument "--nope"
+    exit=1
+    == README headless: --headless --level 1 --moves ll
+    ##########
+    ###    . #
+    ## .   $.#
+    ##    .$ #
+    #####    #
+    ####   ###
+    ##### $###
+    #####$ ###
+    #####@####
+    ##########
+    not solved
+    exit=0
+    == CI headless step: level 1 solution last line
+    solved
+    == CI headless step: level 100 line count
+    11
+    == CI step: ./verify.sh
+    verify: go version go1.27.0 linux/amd64
+    == gofmt (must list nothing) ==
+    verify: gofmt ok
+    == go vet ==
+    == go test ==
+    ?   qwenban [no test files]
+    ok  qwenban/game  0.002s
+    ok  qwenban/levels  0.003s
+    ok  qwenban/tui  0.002s
+    == go build ==
+    verify: ok
+    ```
+    (The clone was removed after the run; no binary committed — `.gitignore` covers `/qwenban`.)
