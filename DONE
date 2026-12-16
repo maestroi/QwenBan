@@ -1,0 +1,39 @@
+# DONE — qwenban 0.1.0
+
+Evidence, 2026-12-16 lead run. Every check passes; GOAL.md criteria all met.
+
+## Commands run by the lead (once each, real output)
+
+- `./verify.sh` →
+  ```
+  verify: go build
+  verify: go vet ./...
+  verify: go test ./...
+  ok  	qwenban	0.027s
+  verify: gofmt
+  verify: OK
+  verify rc=0
+  ```
+  (go test includes TestLevelsMatchUpstream: all 100 embedded levels equal
+  puzzles 0–99 of the fetched pinned Boxoban 000.txt, .cache/000.txt present.)
+- Release-prep plan item check (never run by the loop; run once here):
+  `test -s README.md && test -s CHANGELOG.md && sh -c 'g=$(git log -1 --format=%H -- GOAL.md); t=$(git log -1 --format=%H -- TRY-IT.md); test -n "$t" && { test -z "$g" || git merge-base --is-ancestor "$g" "$t"; }'`
+  → rc=0.
+
+## Checks recorded passing by the loop (7 pass)
+
+- `sh checks/m1.sh` — build; `--version` prints `qwenban 0.1.0`; `--level 0/101/abc`, `--level`, `--bogus`, `--moves x`, `--headless` alone: one-line error, exit 1, no panic.
+- `sh checks/m2.sh` — levels match the pinned upstream file row for row.
+- `sh checks/m3.sh` — headless: `--moves u` gives exact rows `#####$$###` / `#####@ ###` / `##### ####` + `not solved`; `U` same board; blocked `d` no-op; bad letter one-line error exit 1; derived 23-move solution ends `solved` with no loose `$`.
+- `sh checks/m4.sh` — `openloop play`: list 1–100, arrows/WASD select, Enter starts, `--level N` direct, board chars, `Level 11/100  moves M  pushes P` status, hint line, blocked move counts nothing.
+- `sh checks/m5.sh` — `openloop play`: level 1 solved (`Solved in 23 moves, 15 pushes. Enter: next level`), `u` → 22/14, re-push → solved again, `r` restarts, Enter starts next level.
+- `sh checks/m6.sh` — tmux: prior screen intact after `q` from list and from a level, no game frame left, shell still answers, resize redraws.
+- `sh checks/m7.sh` — CI workflow exists (build/vet/test/gofmt/headless, `tags/v` trigger, release publish, CHANGELOG notes); local build `--version` = `qwenban 0.1.0`; README covers install/keys/headless/Boxoban/Apache; LICENSE.txt Apache-2.0; binary not committed.
+
+## GOAL.md mapping
+
+- Success 1 (play level 1 to solved, undo/push, counters): m5 + the [ux] fresh-tester play test.
+- Success 2 (levels are Boxoban puzzles 0–99): m2, re-proved today inside verify.sh.
+- Success 3 (headless mode): m3.
+- Success 4 (terminal restored, resize redraw): m6.
+- Done means: CI workflow + local release proof (m7); README/CHANGELOG/TRY-IT (release-prep item, rc=0 today). The `v0.1.0` tag is pushed by a person after merge (OpenLoop tags the merge) and counts as passing; `--version` already prints 0.1.0.
