@@ -24,6 +24,9 @@ builds the linux amd64 binary and publishes it).
     ./qwenban solve FILE   # print a solution for FILE's first level
     ./qwenban play FILE    # play the levels in FILE
 
+There is no `--help` flag: an unknown flag — `--help` included — prints
+`qwenban: unknown flag "--help"` and exits 1 (verified 2026-12-16).
+
 On the level list, arrow keys (or W/S, also A/D) move the selection over
 the grid of levels, Enter starts the selected level, `q` or Esc quits and
 leaves the terminal as it was (cursor shown, screen restored). Solved
