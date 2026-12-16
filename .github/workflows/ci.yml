@@ -1,0 +1,35 @@
+name: ci
+
+# On every push and pull request: the repo's own gate (./verify.sh runs
+# gofmt -l, go vet ./..., go test ./... and go build) plus the headless
+# outcome GOAL.md asks CI for, on levels 1 and 100. Every step passes on
+# this tree today (run locally in the release-prep session, NOTES.md).
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.27'
+          cache: true
+      - name: cache the Go build cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/go-build
+          key: ${{ runner.os }}-gobuild-${{ hashFiles('**/*.go', '**/go.sum') }}
+      - name: verify (gofmt, go vet, go test ./..., go build)
+        run: ./verify.sh
+      - name: build the binary the headless steps play with
+        run: go build -o qwenban .
+      - name: headless outcomes (levels 1 and 100)
+        run: |
+          set -e
+          [ "$(./qwenban --headless --level 1 --moves ll | tail -n 1)" = "not solved" ]
+          [ "$(./qwenban --headless --level 1 --moves UUUUUUlurrlddddddrUUUrruullllrddrrUdlluurr | tail -n 1)" = "solved" ]
+          [ "$(./qwenban --headless --level 100 | wc -l)" -eq 11 ]
