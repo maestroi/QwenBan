@@ -1,0 +1,4 @@
+M1 boundary check: sh -c 'go build -o qwenban . && { out=$(./qwenban --level 0 2>&1); rc=$?; echo "$out" | grep -q "out of range" && [ "$rc" -eq 1 ]; }'
+real output: rc=1, out=[qwenban: level 0 out of range 1-100] -> exit 0 (CHECK-PASS)
+pty probe: openloop play -- ./qwenban --level 0 + "ended 10s 1" -> play: 1 steps passed
+go test -run TestLevelRange . -> PASS (red on old code: "terminal: inappropriate ioctl for device"); ./verify.sh -> verify: ok

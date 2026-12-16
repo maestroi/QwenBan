@@ -21,6 +21,15 @@ for arg in "--level 0" "--level 101" "--level abc" "--level" "--nope"; do
 	case "$out" in
 	*panic*) echo "m1: qwenban $arg panicked"; exit 1 ;;
 	esac
+	# The range class must fail on the level range, not on a terminal
+	# ioctl (lead pty probe 2026-12-16: generic exit-1 hid the bug).
+	case "$arg" in
+	"--level 0"|"--level 101")
+		case "$out" in
+		*"out of range"*) ;;
+		*) echo "m1: qwenban $arg: no range error: $out"; exit 1 ;;
+		esac ;;
+	esac
 done
 
 # --level 5 opens level 5 directly, and q leaves it cleanly.

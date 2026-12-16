@@ -24,11 +24,13 @@ func main() {
 	}
 }
 
-// run parses the command line and plays. level 0 means "no level
-// chosen": the level list opens.
+// run parses the command line and plays. level stays 0 only when no
+// --level was given: then the level list opens. An explicit --level N
+// must be within 1-100 (GOAL), checked before the terminal is touched.
 func run(args []string) error {
 	headless := false
 	level := 0
+	haveLevel := false
 	moves := ""
 	haveMoves := false
 	for i := 0; i < len(args); i++ {
@@ -49,12 +51,14 @@ func run(args []string) error {
 				return fmt.Errorf("--level: %q is not a number", args[i])
 			}
 			level = n
+			haveLevel = true
 		case strings.HasPrefix(arg, "--level="):
 			n, err := strconv.Atoi(strings.TrimPrefix(arg, "--level="))
 			if err != nil {
 				return fmt.Errorf("--level: %q is not a number", arg)
 			}
 			level = n
+			haveLevel = true
 		case arg == "--moves":
 			if i+1 >= len(args) {
 				return fmt.Errorf("--moves needs moves")
@@ -67,14 +71,14 @@ func run(args []string) error {
 			return fmt.Errorf("unknown argument %q", arg)
 		}
 	}
-	if level != 0 && (level < 1 || level > levels.Count) {
+	if haveLevel && (level < 1 || level > levels.Count) {
 		return fmt.Errorf("level %d out of range 1-%d", level, levels.Count)
 	}
 	if haveMoves && !headless {
 		return fmt.Errorf("--moves needs --headless")
 	}
 	if headless {
-		if level == 0 {
+		if !haveLevel {
 			return fmt.Errorf("--headless needs --level N")
 		}
 		return runHeadless(level, moves)
