@@ -87,11 +87,17 @@ func normalizeLevel(path string, n int, rows []string) ([]string, error) {
 		out[i] = r + pad
 		for c := 0; c < len(r); c++ {
 			switch r[c] {
-			case '$', '*':
+			case '$':
 				boxes++
-			case '.', '*', '+':
+			case '*':
+				boxes++
 				goals++
-			case '@', '+':
+			case '.':
+				goals++
+			case '+':
+				goals++
+				players++
+			case '@':
 				players++
 			}
 		}

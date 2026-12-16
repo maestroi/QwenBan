@@ -1,0 +1,15 @@
+; two classic levels: the Sokoban Wiki example and a 20x10 board with eight boxes
+#####
+#@$.#
+#####
+
+####################
+#                  #
+#  $  $  $  $      #
+#                  #
+#  .  .  .  .      #
+#                  #
+#  $  $  $  $      #
+#                  #
+# .  .  .  .    @  #
+####################
