@@ -143,6 +143,9 @@ func solveCmd(args []string, stdout, stderr io.Writer) int {
 	if err != nil {
 		return fail(stderr, "%v", err)
 	}
+	if err := xsb.Validate(args[0], 1, lvs[0]); err != nil {
+		return fail(stderr, "%v", err)
+	}
 	b, err := game.Load(lvs[0].Rows)
 	if err != nil {
 		return fail(stderr, "%s level 1: %v", args[0], err)
@@ -208,6 +211,9 @@ func headlessPlayFile(path string, level int, moves string, stdout, stderr io.Wr
 	}
 	if level < 1 || level > len(lvs) {
 		return fail(stderr, "level %d out of range 1..%d", level, len(lvs))
+	}
+	if err := xsb.Validate(path, level, lvs[level-1]); err != nil {
+		return fail(stderr, "%v", err)
 	}
 	b, err := game.Load(lvs[level-1].Rows)
 	if err != nil {
