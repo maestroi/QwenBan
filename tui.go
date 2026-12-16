@@ -73,8 +73,10 @@ func playTUI(level int, levelSet bool, stdin *os.File, stdout io.Writer) int {
 		}
 	}()
 
-	sig := make(chan os.Signal, 1)
-	signal.Notify(sig, syscall.SIGWINCH, os.Interrupt, syscall.SIGTERM)
+	quitSig := make(chan os.Signal, 1)
+	signal.Notify(quitSig, os.Interrupt, syscall.SIGTERM)
+	winch := make(chan os.Signal, 1)
+	signal.Notify(winch, syscall.SIGWINCH)
 
 	u := &ui{sel: 1}
 	if levelSet {
@@ -95,8 +97,11 @@ func playTUI(level int, levelSet bool, stdin *os.File, stdout io.Writer) int {
 				return 0
 			}
 			u.draw(stdout, tw, th)
-		case <-sig:
+		case <-quitSig:
 			return 0
+		case <-winch:
+			tw, th = termSize(stdout)
+			u.draw(stdout, tw, th) // a resize redraws the board
 		case <-tick.C:
 			w, h := termSize(stdout)
 			if w != tw || h != th {

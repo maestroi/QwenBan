@@ -1,6 +1,6 @@
 # ARCHITECTURE — qwenban (Go Sokoban)
 
-No Go code exists yet (docs + verify.sh only). Planned: one module (`go.mod` at root, stdlib + golang.org/x/term), three packages.
+Implemented as planned: one module (`go.mod` at root, stdlib + golang.org/x/term), three packages.
 
 ## Packages, one job each
 - `internal/game` — pure Sokoban state: load board, move/push rules, undo, solve check, move/push counters, render in standard chars. No I/O.
@@ -25,6 +25,6 @@ func Get(n int) (rows []string, err error) // n in 1..100
 main → internal/game and internal/levels only; game depends on stdlib alone; levels only embeds. Core never imports x/term or main.
 
 ## Tests, checks, reference data
-- `go test` files beside code: `game/game_test.go`, `levels/levels_test.go` (100 levels, puzzle-0 rows), `main/headless_test.go` (moves parsing, blocked moves, exit codes). Headless-only, no pty.
-- Gate `./verify.sh` (exists); CI `.github/workflows/ci.yml` later (build, vet, test, `gofmt -l`, headless checks).
+- `go test` files beside code: `internal/game/game_test.go` (rules, undo, counters, render), `internal/levels/levels_test.go` (100 levels, puzzle-0 rows), `main_test.go` at the root (headless CLI: moves parsing, blocked moves, exit codes). Headless-only, no pty.
+- Gate `./verify.sh`; CI `.github/workflows/ci.yml` (build, vet, test, `gofmt -l`, headless checks); release `.github/workflows/release.yml` on `v*` tags. Milestone proofs `checks/m1..m6.sh`, listed in CHECKS.md.
 - Reference data: `internal/levels/levels.txt` + `internal/levels/LICENSE` — generated once from the pinned REFERENCES.md URL, then committed; binary never committed.
