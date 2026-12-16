@@ -1,6 +1,6 @@
 # Architecture — qwenban
 
-No code exists yet (docs + verify.sh only); this is the planned structure. One Go module, one `main` package at the repo root (GOAL mandates `go build -o qwenban .`); split by files, not packages, so rules stay testable without a terminal.
+One Go module, one `main` package at the repo root (GOAL mandates `go build -o qwenban .`); split by files, not packages, so rules stay testable without a terminal.
 
 ## Files and jobs
 - `main.go` — flags (`--level`, `--version`, `--headless`), one-line errors + exit 1, picks UI or headless; no game rules.
@@ -18,8 +18,8 @@ func (g *Game) Undo() bool; func (g *Game) Restart()
 func (g *Game) Solved() bool
 
 func LevelRows(n int) ([]string, error) // n in 1..100, from embedded levels/levels.txt
-func RunHeadless(level int, moves string) error
-func RunUI() error
+func RunHeadless(n int, moves string) error
+func RunUI(startLevel int) error // 0 opens the level list
 ```
 
 ## Dependencies
