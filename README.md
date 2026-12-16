@@ -77,5 +77,8 @@ the license ships as `LICENSE.txt` next to the levels.
 
 `./verify.sh` runs build, vet, test and gofmt. `CHECKS.md` lists one
 script per acceptance milestone (`sh checks/mN.sh`). CI (GitHub Actions)
-runs `go build`, `go vet ./...`, `go test ./...`, empty `gofmt -l .` and
-the headless outcomes on a few levels on every push and pull request.
+runs `./verify.sh` (go build, go vet ./..., go test ./..., empty
+`gofmt -l .`) and the headless outcomes on a few levels on every push and
+pull request, on a cached build; a pushed `v*` tag builds the linux amd64
+binary and publishes it as a GitHub Release with the CHANGELOG section as
+notes.

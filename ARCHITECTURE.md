@@ -1,7 +1,8 @@
-# Architecture — qwenban (Go Sokoban TUI, green field: no code exists yet)
+# Architecture — qwenban (Go Sokoban TUI)
 
 One Go module `qwenban`, package `main` at the repo root (GOAL pins `go build -o qwenban .`).
-Files (no packages below root; one job each):
+The version lives in `main.go` (`const version = "0.1.0"`); the release workflow checks a
+pushed `v*` tag's `--version` against it. Files (no packages below root; one job each):
 
 - `main.go` — CLI: parse `--level N`, `--version`, `--headless --moves`; exit 1 + one line on bad input.
 - `game.go` — core rules: board state, moves/pushes, undo/restart, solved check. No I/O, no TTY.
@@ -13,13 +14,16 @@ Files (no packages below root; one job each):
 Interfaces between them:
 
 ```go
-type Cell byte; type Board struct{ w, h int; g [][]Cell; boxes, goals, px, py ... }
-func Parse(s string) (Board, error)          // one puzzle's 10 rows
-type Game struct { b Board; moves, pushes int; hist []Game }
+type Board struct { w, h int; grid []byte; goals []bool; boxes [][2]int; px, py int }
+func Parse(rows []string) (Board, error)    // one puzzle's 10 rows
+func (b Board) Render() []string            // standard chars, one string per row
+type Game struct { b, start Board; moves, pushes int; hist []histEntry }
 func NewGame(b Board) *Game
-func (g *Game) Move(dx, dy int) bool         // false = blocked, counts nothing
+func (g *Game) Board() Board; func (g *Game) Moves() int; func (g *Game) Pushes() int
+func (g *Game) CanUndo() bool
+func (g *Game) Move(dx, dy int) bool        // false = blocked, counts nothing
 func (g *Game) Undo(); func (g *Game) Restart(); func (g *Game) Solved() bool
-func Render(b Board) []string               // standard chars, one string per row
+func Level(n int) (Board, error)            // levels.go: level N is puzzle N-1
 ```
 
 Dependencies: `main`, `headless`, `tui` depend on `game` and `levels`; `game` and `levels` depend on
