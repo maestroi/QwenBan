@@ -47,4 +47,70 @@ key q
 ended 0
 EOF
 
+# Enter after solving starts the next level.
+openloop play --timeout 30s -- ./qwenban --level 1 <<'EOF'
+wait Level 1/100  moves 0  pushes 0
+key Up
+key Up
+key Up
+key Up
+key Down
+key Down
+key Down
+key Right
+key Up
+key Up
+key Up
+key Up
+key Right
+key Down
+key Right
+key Up
+key Left
+key Up
+key Left
+key Left
+key Left
+key Down
+key Right
+wait Solved in 23 moves, 15 pushes. Enter: next level
+key Enter
+wait Level 2/100  moves 0  pushes 0
+key q
+ended 0
+EOF
+
+# After level 100, Enter returns to the list (puzzle 99's derived
+# solution: 22 moves, 9 pushes).
+openloop play --timeout 30s -- ./qwenban --level 100 <<'EOF'
+wait Level 100/100  moves 0  pushes 0
+key Right
+key Up
+key Right
+key Right
+key Down
+key Right
+key Down
+key Left
+key Down
+key Down
+key Up
+key Up
+key Left
+key Up
+key Left
+key Down
+key Down
+key Left
+key Down
+key Left
+key Down
+key Right
+wait Solved in 22 moves, 9 pushes. Enter: next level
+key Enter
+wait qwenban - Sokoban: levels 1-100
+key q
+ended 0
+EOF
+
 echo "m5: OK"

@@ -17,9 +17,9 @@ key Enter
 wait Level 11/100  moves 0  pushes 0
 wait arrows/WASD move  u undo  r restart  Esc list  q quit
 key Left
-wait Level 11/100  moves 1  pushes 0
+wait Level 11/100  moves 1  pushes 1
 key Down
-wait Level 11/100  moves 1  pushes 0
+wait Level 11/100  moves 1  pushes 1
 key Escape
 wait qwenban - Sokoban: levels 1-100
 key q

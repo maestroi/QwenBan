@@ -30,7 +30,7 @@ jobs:
         run: |
           ./qwenban --headless --level 1 --moves u   | tail -1 | grep -qx 'not solved'
           ./qwenban --headless --level 1 --moves d   | tail -1 | grep -qx 'not solved'
-          ./qwenban --headless --level 5 --moves w   | tail -1 | grep -qx 'not solved'
+          ./qwenban --headless --level 5 --moves u   | tail -1 | grep -qx 'not solved'
           ./qwenban --headless --level 100 --moves l | tail -1 | grep -qx 'not solved'
           ./qwenban --headless --level 1 --moves uuuudddruuuurdrulullldr | tail -1 | grep -qx 'solved'
 
