@@ -18,7 +18,7 @@ manifest=$(sed -n 's/^var version = "\([^"]*\)"$/\1/p' main.go)
 version="$manifest"
 
 # release.yml: Build linux/amd64 binary — stamp the tag into --version.
-go build -ldflags "-X main.version=$version" -o "$tmp/qwenban" .
+GOOS=linux GOARCH=amd64 go build -ldflags "-X main.version=$version" -o "$tmp/qwenban" .
 got=$("$tmp/qwenban" --version 2>&1) || true
 [ "$got" = "qwenban $version" ] || { echo "release_check: FAIL --version printed '$got', want 'qwenban $version'"; exit 1; }
 
