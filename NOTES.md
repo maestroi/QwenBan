@@ -220,3 +220,69 @@
   - verdicts: M1 met, M2 met (solve speed; replays not rerun by me), M3 met, M4 met, M5 met, M6 met, M7 met (README covers all four areas; `--version` 0.2.0; CI/workflows not play-tested).
   - gaps ranked: 1) `--help` unknown flag with no usage pointer (later: [devops] release prep); 2) `1 moves`/`1 pushes` grammar; 3) hint line replaces the moves status row while shown (matches README/GOAL wording); 4) pre-existing ✓1/✓100 marks from shared ~/.local/share (environment, not product).
   - no fix items filed: PLAN.md has no `- [x]` items (no PLAN-archive.md) and nothing blocked the play.
+- [devops] Release prep 0.2.0 (2026-12-16). Docs/manifest/pipeline only; no
+  source, tests or verify.sh touched; nothing pushed, no tags created.
+  - Pipeline: `.github/workflows/ci.yml` is the only workflow file; it parses
+    as YAML (python3+pyyaml: jobs check, release; triggers push branches+tags
+    `v*` and pull_request). actionlint not installed here (`which
+    actionlint` finds nothing), skipped as in the 0.1.0 prep. Every step run
+    locally on this tree today: `./verify.sh` → `verify: OK`; the five
+    headless greps all pass; the solver outcomes pass (`solve
+    testdata/wiki.xsb` → `R`; unsolvable → `no solution` rc 1;
+    unfiltered-01's solution `UUUUUruLLdrddddrUUUluurRllddrrUU` replays
+    `solved` through level 1; hard-05 solves); the release job's steps pass
+    (`GOOS=linux GOARCH=amd64 go build` rc 0; `--version` = `qwenban 0.2.0`
+    matches tag `v0.2.0`, the manifest const in main.go; awk CHANGELOG
+    extraction → 1436 bytes for 0.2.0). No step is left out for a later
+    milestone: PLAN.md's only open item is this one and g2-m1..g2-m7 all
+    pass (NOTES.md above).
+  - Version/CHANGELOG: manifest version 0.2.0 (main.go `const version`);
+    CHANGELOG's top section is 0.2.0; no git tags exist (`git tag -l 'v*'`
+    empty), so 0.2.0 stays (newer than no last release).
+  - Docs: README gained one Run line — there is no `--help` flag;
+    `./qwenban --help` → `qwenban: unknown flag "--help"` rc 1 (verified
+    today; the 1903 play test's gap 1 — adding the flag itself is a source
+    change, out of this docs-only increment). TRY-IT.md updated in place:
+    the intro names both play tests (`evidence/1802/` = 1216-1802 on the
+    0.1.0 build, `evidence/1903/` = 1216-1903 on 0.2.0) and the release-prep
+    re-runs; steps 3-15 attributed to the evidence matching them. Step 3's
+    fresh list screen re-recorded with an empty progress store
+    (`.git/openloop-evidence/devops/release-prep-fresh-list.txt`, via
+    `openloop play` + screen step — the list screen changed in 0.2.0, so the
+    1802 capture predates it; the new capture matches the shape step 3
+    quotes). Step 12 now names the 1903 hint screens (`09-hint.txt` is the
+    quoted `hint: push the box at row 8, column 6 up`, plus
+    16-wasd-hint-after-move, 18-deadlock-hint, 19-unsolvable-hint); step 13
+    adds the 1903 own-file screens (11-file-list, 12-solved,
+    15-myfile-progress). Error examples re-run today, all matching:
+    empty/open/mismatch files → `no levels in file` / `level 1: not closed
+    by walls` / `level 1: 1 boxes, 2 goals`, rc 1, on both solve and play;
+    `--level 0`/`--level 101`/`--bogus`/`--headless ... lxl` one-line +
+    rc 1. ARCHITECTURE.md spot-checked against the code (Parse/Render/
+    histEntry/CanUndo/Solve/ParseLevelFile/Level/progressStore all present
+    as documented) — unchanged. REFERENCES.md: all four links re-fetched
+    today → HTTP 200, kept.
+  - Fresh-clone proof (committed tree, `git clone . $(mktemp -d)`, README
+    instructions only) — real output:
+
+      $ go build -o qwenban .        # README Install
+      build rc=0                     # no output on success
+      $ ./qwenban --version          # README Run
+      qwenban 0.2.0
+      $ ./qwenban --headless --level 1 --moves u | tail -1
+      not solved
+      $ ./verify.sh                  # README Checks
+      verify: go build
+      verify: go vet ./...
+      verify: go test ./...
+      ok  	qwenban	0.447s
+      verify: gofmt
+      verify: OK
+      verify rc=0
+      $ openloop play -- ./qwenban   # README Run, TUI path
+      play: 5 steps passed           # list → Enter → Level 1/100 → q → ended 0
+
+  - Suggested tag: `v0.2.0` — matches the manifest version (main.go
+    `const version = "0.2.0"`, `--version` prints it), the CHANGELOG 0.2.0
+    section and the release workflow's tag check; a person pushes it (never
+    me) to trigger .github/workflows/ci.yml's release job.
