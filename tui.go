@@ -37,6 +37,7 @@ type ui struct {
 	lvl   int // level being played
 	rows  []string
 	board *game.Board
+	drew  bool // a frame is already on screen (entry clear used)
 }
 
 // playTUI runs the terminal game: the level list, then play. It draws on an
@@ -200,19 +201,36 @@ func (u *ui) arrow(d game.Dir) bool {
 	return false
 }
 
-// draw redraws the whole screen in place.
+// draw redraws the whole screen in place: cursor home, overwrite each line
+// with \x1b[K (erase to end of line) and \x1b[J once at the end to wipe
+// anything a taller previous frame left below. The full-screen clear
+// (\e[2J) is emitted once, on entry, never on a redraw.
 func (u *ui) draw(w io.Writer, tw, th int) {
-	var b strings.Builder
-	b.WriteString("\x1b[H\x1b[2J")
+	var lines []string
 	if u.scr == screenList {
-		u.writeList(&b)
+		lines = u.listLines()
 	} else {
-		u.writePlay(&b)
+		lines = u.playLines()
 	}
+	var b strings.Builder
+	if !u.drew {
+		u.drew = true
+		b.WriteString("\x1b[H\x1b[2J")
+	} else {
+		b.WriteString("\x1b[H")
+	}
+	for i, ln := range lines {
+		b.WriteString(ln)
+		b.WriteString("\x1b[K")
+		if i < len(lines)-1 {
+			b.WriteString("\r\n")
+		}
+	}
+	b.WriteString("\x1b[J")
 	fmt.Fprint(w, b.String())
 }
 
-func (u *ui) writeList(b *strings.Builder) {
+func (u *ui) listLines() []string {
 	lo := u.sel - listWin/2
 	if lo < 1 {
 		lo = 1
@@ -220,29 +238,27 @@ func (u *ui) writeList(b *strings.Builder) {
 	if lo+listWin-1 > levels.Count() {
 		lo = levels.Count() - listWin + 1
 	}
-	fmt.Fprintf(b, "qwenban - Sokoban, %d Boxoban levels\r\n\r\n", levels.Count())
+	lines := []string{fmt.Sprintf("qwenban - Sokoban, %d Boxoban levels", levels.Count()), ""}
 	for n := lo; n < lo+listWin && n <= levels.Count(); n++ {
 		mark := "  "
 		if n == u.sel {
 			mark = "> "
 		}
-		fmt.Fprintf(b, "%s%3d\r\n", mark, n)
+		lines = append(lines, fmt.Sprintf("%s%3d", mark, n))
 	}
-	fmt.Fprintf(b, "\r\n%s\r\n", listHelp)
+	return append(lines, "", listHelp)
 }
 
-func (u *ui) writePlay(b *strings.Builder) {
-	for _, r := range u.board.Render() {
-		fmt.Fprintf(b, "%s\r\n", r)
-	}
+func (u *ui) playLines() []string {
+	lines := append([]string{}, u.board.Render()...)
 	moves, pushes := u.board.Counters()
-	fmt.Fprintf(b, "\r\n")
+	lines = append(lines, "")
 	if u.board.Solved() {
-		fmt.Fprintf(b, "Solved in %d moves, %d pushes. Enter: next level\r\n", moves, pushes)
+		lines = append(lines, fmt.Sprintf("Solved in %d moves, %d pushes. Enter: next level", moves, pushes))
 	} else {
-		fmt.Fprintf(b, "Level %d/%d  moves %d  pushes %d\r\n", u.lvl, levels.Count(), moves, pushes)
+		lines = append(lines, fmt.Sprintf("Level %d/%d  moves %d  pushes %d", u.lvl, levels.Count(), moves, pushes))
 	}
-	fmt.Fprintf(b, "%s\r\n", playHelp)
+	return append(lines, playHelp)
 }
 
 // termSize returns the terminal width and height, or 0,0 when unknown.
