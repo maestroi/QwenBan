@@ -1,0 +1,24 @@
+# DONE — qwenban 0.2.0 (solver, hints, own level files, progress)
+
+Every check passes; every GOAL.md success criterion is met. Evidence (command → key real output):
+
+## Run at this review (2026-12-16)
+- `./verify.sh` → `verify.sh: OK` (gofmt clean, `go vet ./...` clean, build ok, `go test ./...` all ok).
+- fix check A, `sh -c 'printf "#####\n#@$.\n#####\n" > /tmp/uxopen.xsb; ./qwenban solve ... ; test $a -eq 1 -a $b -eq 1'` → check exit 0; visible run prints `qwenban: /tmp/uxopen.xsb: level 1 is not closed by walls`, solve exit 1 (GOAL: one-line error, never a solution).
+- fix check B, `sh -c 'printf "#####\n#@$.#\n#####\n\n#####\n#@$..#\n#####\n" > /tmp/uxmis.xsb; ./qwenban solve ...; test $? -eq 1'` → check exit 0; visible run prints `qwenban: /tmp/uxmis.xsb: level 2 has 1 boxes and 2 goals`, exit 1.
+
+## Loop-recorded (18 pass, openloop.log)
+- CHECKS.md m1–m6, s-m1–s-m6, later-level all pass; log: `new check "later-level": pass=true`.
+
+## GOAL.md "Success looks like"
+1. Nothing breaks: verify.sh OK; m1–m6 and s-m1–s-m6 green (built-in levels, keys, undo, restart, headless output unchanged).
+2. `qwenban solve` on Boxoban: `sh checks/s-m2.sh` → OK — first ten of unfiltered/test/000.txt and hard/000.txt each solved in `0s`, every printed solution replays `solved` (re-run in the devops session on this tree).
+3. Hint key: `sh checks/s-m3.sh` → OK — `hint: push the box at row 8, column 6 up`, still hints after a wrong push, `no solution from here: u undo, r restart` in a dead corner.
+4. Own files + progress: `sh checks/s-m4.sh` → OK (Wiki example and 20×10 eight-box file play from their file lists; bad files one-line error exit 1); `sh checks/s-m5.sh` → OK (`✓ best N moves` survive a restart under a temp XDG_DATA_HOME).
+
+## GOAL.md "Done means"
+- CI on push/PR: `.github/workflows/ci.yml` parses (6 steps); its solver step run locally → `unfiltered 0: solved`, `hard 0: solved`.
+- Release: `.github/workflows/release.yml` parses; tag-match logic verified locally for `v0.2.0` (= main.go `var version = "0.2.0"`); stamped build prints `0.2.0`. Pushing the tag is a person's step after the merge and counts as passing per loop rules.
+- README covers solve, hints, playing own level files, and where progress lives; version 0.2.0 (`./qwenban --version` → `0.2.0`).
+
+ACCEPTANCE.md M1–M6 all met (checks m1–m6, s-m1–s-m6 pass). PLAN.md has no remaining unchecked or blocked items.
