@@ -1,7 +1,7 @@
 # Try it
 
 What to install or build: Go 1.27 or newer, then build from the repo root
-(`go build -o qwenban .`), or — once the `v0.1.0` tag is pushed — download
+(`go build -o qwenban .`), or — once the `v0.2.0` tag is pushed — download
 the linux amd64 `qwenban` binary from the GitHub Release (suggested tag:
 NOTES.md, last entry). You need a terminal 80x24 or larger; the network is
 only needed for step 8 (it fetches the pinned Boxoban file to compare
@@ -23,10 +23,10 @@ step 9 were re-run while writing this guide and match.
 2. Check the version:
 
        ./qwenban --version
-       qwenban 0.1.0
+       qwenban 0.2.0
 
    (NOTES.md M1; the version is the manifest value in `main.go`, and the
-   release workflow requires a `v0.1.0` tag's `--version` to print it.)
+   release workflow requires a `v0.2.0` tag's `--version` to print it.)
 
 3. Play level 1 from the list. Run `./qwenban`. The level list appears:
    levels 1-100 on a 10x10 grid, level 1 selected (reverse video), with
@@ -169,12 +169,60 @@ step 9 were re-run while writing this guide and match.
         ./qwenban --headless --level 1 --moves uuuudddruuuurdrulullldr | tail -1
         solved
 
-11. Run the checks yourself: `./verify.sh` (build, vet, test, gofmt) and
-    one script per acceptance milestone, `sh checks/m1.sh` through
-    `sh checks/m7.sh` (CHECKS.md). All seven passed when the goal was
-    built (NOTES.md M1-M7).
+11. Solve a level file (GOAL.md "Success looks like" 2). The Sokoban Wiki
+    example in `testdata/wiki.xsb` needs one push:
 
-12. Quit (GOAL.md "Success looks like" 4 — how to quit). From a level,
+        ./qwenban solve testdata/wiki.xsb
+        R
+
+    Exit code 0; the letters are the standard solution letters, upper
+    case where a box is pushed. A stuck position prints `no solution`
+    and exits 1 (`testdata/unsolvable.xsb` has a box in a dead corner;
+    `sh checks/g2-m2.sh` solves the first ten Boxoban `unfiltered` and
+    `hard` puzzles in testdata and replays them, all in seconds).
+
+12. Take a hint while playing. Run `./qwenban --level 1` and press `h`:
+    the board marks the box to push next in reverse video and the status
+    line names the push (rows/columns from 1, top left):
+
+        hint: push the box at row 8, column 6 up
+
+    (NOTES.md M3; `sh checks/g2-m3.sh` follows a hint to `solved`, and a
+    position that can no longer be solved — push a box to the goal-less
+    bottom row in `testdata/deadlock.xsb` — says
+    `no solution from here: u undo, r restart`.)
+
+13. Play your own level file, and keep the progress. `testdata/classic.xsb`
+    holds the Wiki example and a 20x10 eight-box level:
+
+        ./qwenban play testdata/classic.xsb
+
+    opens a list titled by the file name, numbered from 1:
+
+        qwenban - Sokoban: classic.xsb levels 1-2
+
+          1   2
+
+        arrows/WASD move  Enter start  q quit
+
+    Solve level 1 (one Right push), quit with `q`, start again: level 1
+    is marked `✓ 1` and selecting it reads `✓ 1: best 1 moves`. Progress
+    lives in `$XDG_DATA_HOME/qwenban/` (default `~/.local/share/qwenban/`),
+    one JSON file per level file (NOTES.md M5;
+    `sh checks/g2-m5.sh`). A file with no level, a level not closed by
+    walls, or mismatched box/goal counts gives a one-line error naming
+    file and level, exit 1, never a panic (NOTES.md M6; re-run today):
+
+        ./qwenban solve /tmp/empty.xsb
+        qwenban: /tmp/empty.xsb: no levels in file
+
+14. Run the checks yourself: `./verify.sh` (build, vet, test, gofmt) and
+    one script per acceptance milestone, `sh checks/m1.sh` through
+    `sh checks/m7.sh` plus `sh checks/g2-m1.sh` through
+    `sh checks/g2-m7.sh` (CHECKS.md). All passed when the goal was
+    built (NOTES.md).
+
+15. Quit (GOAL.md "Success looks like" 4 — how to quit). From a level,
     press Esc to go back to the list, then `q`: the game exits and the
     terminal is exactly as it was before — cursor shown, screen
     restored, shell answers (`q` also quits straight from the list, and
