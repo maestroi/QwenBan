@@ -1,0 +1,18 @@
+# DONE — qwenban goal met
+
+Every check passes. The loop recorded all 6 milestone checks (m1–m6, CHECKS.md)
+as passing; the one never-run check — the `[devops]` release-prep plan item —
+was run once by the lead on 2026-12-16:
+
+- `test -s README.md && test -s CHANGELOG.md && sh -c 'g=$(git log -1 --format=%H -- GOAL.md); t=$(git log -1 --format=%H -- TRY-IT.md); test -n "$t" && { test -z "$g" || git merge-base --is-ancestor "$g" "$t"; }'` → **exit 0**
+
+Evidence recorded by the sessions (NOTES.md, openloop.log, .git/openloop-evidence/ux/1216-2336-First-play-a-fresh-tester/, re-runnable via `sh checks/m<N>.sh`):
+
+- **m1**: `go build -o qwenban .` ok; `./qwenban --version` → `qwenban 0.1.0`, exit 0; `--level 0`, `--level 101`, unknown flag → one line of error, exit 1, no panic.
+- **m2**: `./qwenban --headless --level 1 --moves 'UUUUdddrUUUURdrUlULLLdR'` → level rows then `solved`; `--moves d` → `not solved`; `--moves x` → one line, exit 1; level 1 rows equal puzzle `; 0` of the pinned 000.txt.
+- **m3**: `openloop play` on level 1 — status `Level 1/100  moves 0  pushes 0`, solution keys reach the `Solved in ... Enter: next level` line, `u` reverts board and counters, `r` restarts, Enter starts level 2, resize redraws.
+- **m4**: list 1–100 with moving selection, Enter starts, q/Esc quit leaving the terminal as found; level 100 solved then Enter returns to a visible list.
+- **m5**: embedded levels diff row-for-row against puzzles 0–99 of 000.txt at pinned commit 78011d8; `levels/LICENSE` (Apache-2.0) ships; README names source and licence.
+- **m6**: CI workflow (build/vet/test, empty `gofmt -l`, headless outcomes on push and pull_request) and release workflow (linux amd64 on `v*` tags, tag==tree version, CHANGELOG notes) exist and parse; local `v0.1.0`-tagged build prints `qwenban 0.1.0`; built binary ignored, none committed. `verify.sh` → `verify: OK`.
+
+GOAL.md: success criteria 1–4 are proven by m2–m5; Done-means (CI, release, README) by m5/m6 and the devops check above. The `v0.1.0` tag itself exists only after a person merges (OpenLoop tags the merge); its local proof (tag==tree, version 0.1.0) is what m6 checks, and the DONE gate re-runs m6 with the tag set.
