@@ -292,7 +292,10 @@ func renderList(b *strings.Builder, s *session, h int) {
 	if start < 0 {
 		start = 0
 	}
-	if max := total - pageSize; start > max {
+	// Only scroll down when the list actually overflows the page; for a small
+	// file (total < pageSize) max would be negative and start with it would
+	// draw phantom levels above 1.
+	if max := total - pageSize; max > 0 && start > max {
 		start = max
 	}
 	for i := start; i < total && i < start+pageSize; i++ {
