@@ -1,6 +1,7 @@
 # ARCHITECTURE
 
-Repo today: no code, no go.mod — everything below is to be built from scratch.
+Repo today: the module and every file below exist and `./verify.sh` passes;
+the notes below match the code as it is now.
 
 ## Modules: one Go module `qwenban`, package main at repo root, split by file
 - `main.go` — flags (`--level N`, `--version`, `--headless --moves`), dispatch, one-line errors, exit 1.
@@ -25,4 +26,4 @@ func RunUI() error
 ## Tests, checks, reference data
 - Tests: `game_test.go` (rules/counters), `levels_test.go` (all 100 boards vs the pinned URL, skip offline), `main_test.go` (bad flag/level/letter → one line, exit 1).
 - Data: `levels/boxoban000.txt` (pinned commit, first 100 puzzles, go:embed) + `levels/LICENSE` (Apache-2.0) + `testdata/solutions.txt` (vectors, upper = push).
-- Checks: `./verify.sh` (build/vet/test/gofmt); `.github/workflows/ci.yml` (same + headless checks); release workflow on `v*` tag (linux/amd64 binary + Release notes from CHANGELOG).
+- Checks: `./verify.sh` (build/vet/test/gofmt); `.github/workflows/ci.yml` (runs `./verify.sh` + the headless checks, with a Go build cache); `.github/workflows/release.yml` on a `v*` tag (linux/amd64 binary, tag must match the manifest version, Release notes from the CHANGELOG section).
