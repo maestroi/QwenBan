@@ -1,0 +1,43 @@
+name: CI
+
+# The repo's own gate (./verify.sh = go build ./..., go vet ./...,
+# go test ./..., gofmt -l .) plus the headless outcome from GOAL.md on a
+# few levels. Every step below passes on this tree today (each run locally
+# before it was written down); no step waits on a later milestone.
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.27'
+      - name: cache Go build and modules
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/go-build
+            ~/go/pkg/mod
+          key: ${{ runner.os }}-go-${{ hashFiles('go.sum') }}
+          restore-keys: ${{ runner.os }}-go-
+      - name: verify (go build ./..., go vet ./..., go test ./..., gofmt -l .)
+        run: ./verify.sh
+      - name: build binary for the headless checks
+        run: go build -o qwenban .
+      - name: headless checks
+        run: |
+          set -e
+          sol=$(head -1 testdata/solutions.txt)
+          ./qwenban --headless --level 1 --moves "$sol" | tail -n 1 | grep -qx solved
+          ./qwenban --headless --level 2 --moves u | tail -n 1 | grep -qx 'not solved'
+          rc=0
+          ./qwenban --headless --level 1 --moves X 2>/dev/null || rc=$?
+          [ "$rc" -eq 1 ] || { echo "bad move: expected exit 1, got $rc"; exit 1; }
+          rc=0
+          ./qwenban --headless --level 0 --moves l 2>/dev/null || rc=$?
+          [ "$rc" -eq 1 ] || { echo "level 0: expected exit 1, got $rc"; exit 1; }
