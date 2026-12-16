@@ -13,3 +13,6 @@ __pycache__/
 *.dmp
 core
 .DS_Store
+
+# openloop: the built game binary never belongs in git
+/qwenban
