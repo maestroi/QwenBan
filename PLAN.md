@@ -1,0 +1,6 @@
+# PLAN.md
+
+Fast path: a solo session built toward the whole goal; these items judge it independently. A failing check or a tester's fix item sends the loop back to its normal path.
+
+- [x] [ux] First play: a fresh tester, blind to the author's notes, installs the product the way the README says and uses it like a first-time person (for a game: plays it), and judges whether it is what such a person expects and what GOAL.md promises
+- [x] [devops] Release prep: README covers every user-facing feature of GOAL.md, CHANGELOG.md has this goal's section, TRY-IT.md is the guide a person follows to check this goal themselves: what to install or build, then numbered steps, each with the exact command or keys to type and what they should see (quote the real output or name the screenshot from .git/openloop-evidence it should match), ending with how to quit. Take every step from what the play tests and checks actually ran (their evidence), never from memory, and cover each outcome in GOAL.md's "Success looks like". Run each command yourself before writing it down. (check: `test -s README.md && test -s CHANGELOG.md && sh -c 'g=$(git log -1 --format=%H -- GOAL.md); t=$(git log -1 --format=%H -- TRY-IT.md); test -n "$t" && { test -z "$g" || git merge-base --is-ancestor "$g" "$t"; }'`)

@@ -1,0 +1,29 @@
+# DONE — qwenban goal met (2026-12-16)
+
+Evidence, each command run once on the current tree (commit after qa green on 5ad24fc):
+
+- `./verify.sh` → `verify.sh: OK` — gofmt clean, `go vet ./...`, `go build -o qwenban .`,
+  `go test ./...` all ok (qwenban, internal/levels, internal/sokoban, internal/tui).
+- `sh checks/m1.sh` → `m1: OK` — `--version` prints a version; `--level 0`, `--level 101`,
+  `--level -3`, `--level abc`, `--nope` each: one error line, exit 1, no panic.
+- `sh checks/m2.sh` → `m2: OK` — all 100 embedded levels equal puzzles `; 0`–`; 99` of the
+  vendored pinned Boxoban 000.txt row for row (`--- PASS: TestAllMatchPinnedBoxobanFile`,
+  `--- PASS: TestLevelShape`, GOPROXY=off); `internal/levels/LICENSE` is Apache-2.0.
+- `sh checks/m3.sh` → `play: 26 steps passed`, `m3: OK` — openloop play 100x40: list →
+  Enter → `Level 1/100  moves 0  pushes 0`, board = puzzle 0 (`##########`, `#####@####`);
+  Up → `moves 1  pushes 1`; u → `moves 0  pushes 0`; r; Esc → list; level-1 solution typed
+  → `Solved in 23 moves, 15 pushes. Enter: next level`; Enter → `Level 2/100`; q →
+  `ended 0`, shell answers (terminal restored).
+- `sh checks/m4.sh` → `m4: OK` — `--headless --level 1 --moves u` prints the 10 board rows
+  (`#####$$###`, `#####@ ###`, `##### ####`) + `not solved`, exit 0; the 23-move solution →
+  `solved`; blocked move `d` changes nothing; empty moves = puzzle 0 row for row (cmp);
+  `--moves x` and `--level 101` → one error line, exit 1.
+- `sh checks/m5.sh` → `m5: OK` — ci.yml (push+PR: go build, go vet, go test, empty
+  `gofmt -l`, headless outcomes), release.yml (v* → linux amd64 + GitHub Release,
+  CHANGELOG notes); build stamped `-X main.version=0.1.0` prints `0.1.0`; CHANGELOG.md has
+  `## 0.1.0`; README covers install, keys, headless, Boxoban source + Apache-2.0.
+
+GOAL.md criteria: success 1–4 proven by m3/m4 (resize redraw by tmux capture per NOTES.md,
+DIRECTION.md ruling). Done-means: CI and the actual v* tag run exist only after a person
+merges (OpenLoop tags the merge) and count as passing per the gate rule; their local proofs
+are m5's workflow/stamped-build checks above. Working tree clean; no binaries tracked.

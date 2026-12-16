@@ -1,0 +1,87 @@
+# NOTES
+
+- [solo] 2026-12-16 — built the whole game (M1–M5), all five checks green.
+
+  Verified (commands and real output):
+  - `./verify.sh` → `verify.sh: OK` (gofmt empty, `go vet`, `go build -o qwenban .`,
+    `go test ./...`: main/levels/sokoban/tui all ok).
+  - `openloop gate` → `gate: every acceptance check passes` (checks/m1.sh…m5.sh).
+  - M1 `sh checks/m1.sh` → `m1: OK`: `--version` prints `dev`; `--level 0`,
+    `--level 101`, `--level abc`, `--nope` each: one error line, exit 1, no panic.
+  - M2 `sh checks/m2.sh` → `m2: OK`: `GOPROXY=off go test ./internal/levels/ -v` →
+    `--- PASS: TestAllMatchPinnedBoxobanFile` and `--- PASS: TestLevelShape` — all 100
+    embedded levels equal puzzles `; 0`–`; 99` of the vendored pinned 000.txt row for
+    row (10×10, four `$`, four `.`); `internal/levels/LICENSE` is the Apache-2.0 text.
+  - M3 `sh checks/m3.sh` → `play: 26 steps passed`, `m3: OK` (openloop play 100x40):
+    list (`>   1` … `Enter play`) → Enter → `Level 1/100  moves 0  pushes 0`, board =
+    puzzle 0 (`##########` … `#####@####`); Up → `moves 1  pushes 1`; u → `moves 0
+    pushes 0`; r; Esc → list; level-1 solution `UUUUdddrUUUURdrUlULLLdR` typed as WASD →
+    `Solved in 23 moves, 15 pushes. Enter: next level`; Enter → `Level 2/100  moves 0
+    pushes 0`; q → `ended 0`, then `echo qwenban-terminal-ok` answered → terminal
+    restored. Also `--level 100` direct → solution `rurrDrdLdDuuLUlDDlDldR` →
+    `Solved in 22 moves, 9 pushes. Enter: next level` → Enter → list with `>` on 100;
+    `--level 5` direct + S/S moves the selection to `>   7`.
+  - Hand-found frame bug: frames ending in `\n` scrolled the screen a row and blank
+    rows kept stale list text (`>   1`, `   12` on the play screen); fixed with
+    per-line `\x1b[2K` + no trailing newline + cursor hidden while running. tmux
+    capture before and after `resize-window` 100x40→60x20 now shows the clean full
+    board (status line, 10 board rows, legend) — resize redraw verified by hand
+    (openloop play has no resize step).
+  - M4 `sh checks/m4.sh` → `m4: OK`: `--headless --level 1 --moves u` → 11 lines,
+    row 7 `#####$$###`, row 8 `#####@ ###`, row 9 `##### ####`, last line
+    `not solved`, exit 0; `--moves UUUUdddrUUUURdrUlULLLdR` → last line `solved`,
+    exit 0; `--moves d` (into a wall) → board unchanged, `not solved`; `--moves x` →
+    one error line, exit 1; `--level 101` → exit 1.
+  - M5 `sh checks/m5.sh` → `m5: OK`: build stamped `-ldflags "-X main.version=0.1.0"`
+    → `--version` prints `0.1.0`; ci.yml (push+PR: go build, go vet, go test ./...,
+    gofmt -l empty, headless outcomes), release.yml (v* → linux amd64 + GitHub
+    Release, CHANGELOG notes), CHANGELOG.md `## 0.1.0`, README (install, keys,
+    headless, Boxoban source + Apache-2.0).
+
+  Could not verify:
+  - CI and the release on GitHub: no push or tag from here (a person merges;
+    OpenLoop tags the merge) — release.yml is verified by inspection plus the local
+    stamped build; the actual v* tag run is untested.
+  - The level-1/level-100 solutions come from a throwaway BFS in /tmp (not
+    committed, no solver ships); the game's own headless mode re-verifies both.
+- [ux] First play 1216-1208 (fresh tester, blind; evidence .git/openloop-evidence/ux/1216-1208-First-play-a-fresh-tester/):
+  `go build -o qwenban .` OK; `--version`→`dev`; `--help`→`qwenban: unknown flag "--help"` exit 1 (a first-timer tries --help first; GOAL only promises unknown-flag errors).
+  play session 1 (24 steps, all passed): list shows 1-36, `>` moves with Down (02/03); Enter after 2 Downs→`Level 3/100` (correct); Right/Down/Left/Up/d/a/s/w→`moves 6  pushes 1` (2 blocked moves counted 0, 05); u+r→reset (06); Esc→list (07); q→ended 0, shell answers.
+  play session 2 (146 steps): Down×40→`>  41`, Down×30→`>  71`, Up×70→`>  1` — list scrolls all the way, no sticking (08/09/10).
+  play session 3 (49 steps): Enter→level 1; my throwaway-BFS line `uruuluurrudllddrddluuuurulldrddrurru` played with arrows → `Solved in 36 moves, 13 pushes. Enter: next level` (13); u→`moves 35  pushes 12` (14); Up→solved line again (15); Enter→`Level 2/100  moves 0` (16); q→ended 0.
+  `--level 999`/`--bogus`/`--headless --moves z`→one-line errors, exit 1. Raw `script` recording: 1×`\e[2J` (entry only — no flicker), alt-screen enter+exit, cursor off/on; board rows all start at col 0, no staircase.
+  Verdicts: M1 met (`dev` version, errors clean) — M2 met for level 1 vs vendored testdata (full 100 = `go test`, not run here) — M3 met — M4 met — M5 not tested here (resize/CI/release).
+  Gaps ranked, none play-stopping: 1) `--help` errors instead of listing keys (later: devops README/TRY-IT item); 2) list shows 36 of 100 with no page/scroll hint; 3) `--version` prints `dev` until release-stamped (later: M5).
+  No fix items filed: no `[x]` milestone in PLAN.md (PLAN-archive.md absent) and nothing stopped the play this increment tests.
+- [devops] Release prep 1216-1225 — docs/manifest/workflows only; no source, tests or verify.sh touched; nothing pushed, no tag created.
+  Suggested tag: **v0.1.0** (no `v*` tag exists yet — `git tag -l 'v*' --sort=-v:refname | head -1` is empty; VERSION file says 0.1.0; CHANGELOG's top section is 0.1.0, so it stays).
+  What changed: README rewritten (install from Releases or source, every GOAL.md feature — list keys, board chars, status line, u/r after solved, solved line + Enter, --level/--version, one-line errors incl. no --help, headless, Boxoban source + Apache-2.0 — each with real output); CHANGELOG 0.1.0 section updated; TRY-IT.md written from the runs below + ux evidence (names 01/11/13≈/14≈/15≈/16); ARCHITECTURE.md stale "brand-new repo" line fixed; ci.yml now runs ./verify.sh (cached build) + headless outcomes — and fixes a real bug: `grep -qx not solved` was two args (pattern `not`, file `solved`) → CI would have gone red; quoted `'not solved'` now; release.yml adds a tag-vs-VERSION check (new VERSION file = 0.1.0).
+  Ran locally (real output):
+  - `./verify.sh` → `verify.sh: OK`; `sh checks/m1.sh m2 m4 m5` → each `OK` (m5 greps the new ci.yml/release.yml/README).
+  - ci.yml headless step verbatim: `sh -c` with the four checks → PASS (`not solved`, `solved`, `not solved`, exit 1 on `x`).
+  - release.yml steps: `GOOS=linux GOARCH=amd64 go build -trimpath -ldflags "-s -w -X main.version=0.1.0" -o qwenban .` + `tar -czf qwenban-linux-amd64.tar.gz qwenban` → `./qwenban --version` → `0.1.0`; awk CHANGELOG extract for `## 0.1.0` → the section; tag check: `v0.1.0` vs VERSION(0.1.0) MATCH, `v0.2.0` rejected.
+  - TUI (openloop play 100x40, 47 steps passed): list → Enter → `Level 1/100  moves 0  pushes 0` → arrows `↑↑↑↑↓↓↓→↑↑↑↑→↓→↑←↑←←←↓→` → `Solved in 23 moves, 15 pushes. Enter: next level` → `u` → `moves 22  pushes 14` → `→` → solved again → Enter → `Level 2/100` → Esc → q → `ended 0`, shell answered. NOTE: the arrow sequence above is the mechanical mapping of `UUUUdddrUUUURdrUlULLLdR` (my first two hand-typed attempts mis-mapped `UUUUR` and failed — the mapping, not the game, was wrong).
+  - Resize (tmux, as NOTES M3 did): 100x40 → `resize-window` 60x20 → captured screen is the full clean board (status, 10 rows, legend), no stale text; `q` restores.
+  - YAML: both workflows parse (python3 yaml); actionlint not installed.
+  - REFERENCES.md: all four links answer HTTP 200 (curl) — none dropped.
+  Fresh clone (README's own instructions, `git clone . $(mktemp -d)` at commit 5ad24fc):
+  ```
+  $ go build -o qwenban .        # no output, rc=0
+  $ ./qwenban --version
+  dev
+  $ ./qwenban --headless --level 1 --moves u | tail -n 1
+  not solved
+  $ ./qwenban --headless --level 1 --moves UUUUdddrUUUURdrUlULLLdR | tail -n 1
+  solved
+  $ ./qwenban --level 0
+  qwenban: level 0 out of range 1-100   (rc=1)
+  $ GOPROXY=off go test ./internal/levels/ -v
+  --- PASS: TestAllMatchPinnedBoxobanFile (0.00s)
+  --- PASS: TestLevelShape (0.00s)
+  $ go build -trimpath -ldflags "-s -w -X main.version=$(cat VERSION)" -o qwenban-rel . && ./qwenban-rel --version
+  0.1.0
+  $ ./verify.sh | tail -1
+  verify.sh: OK
+  ```
+  Untestable from here (no push/tag): the GitHub Actions runs themselves (cache step, action-gh-release publish) and a real tag build; the commands they run are verified locally as above.
+- [qa] PASS — release-prep increment (5ad24fc, c62815a): QA check → CHECK-OK; diff 98adcfab..HEAD is docs/workflows/VERSION only; no v* tag exists (author did not tag, correct). | ./verify.sh → "verify.sh: OK"; checks/m1,m2,m4,m5 → each "OK"; go test ./internal/levels/ -v → TestAllMatchPinnedBoxobanFile + TestLevelShape PASS (offline). | Every README/TRY-IT quote reproduced: --version→dev; --level 0/101→"out of range 1-100" rc=1; --nope, --headless-alone, --moves x → one-line errors rc=1; headless u→board+"not solved" rc=0; 23-move solution→"solved"; level 100 l→"not solved"; stamp build →0.1.0; awk extract→"## 0.1.0" section; tag v0.1.0 MATCH/v0.2.0 rejected; go1.27.0; all 4 REFERENCES links HTTP 200; ci.yml grep fix ('not solved' quoted) real. | TUI via openloop play 100x40, 45 steps rc=0: list→Enter→first ↑ "moves 1 pushes 1"→r reset→23 arrows→"Solved in 23 moves, 15 pushes. Enter: next level"→u→"moves 22 pushes 14" with board row "##  @$.  #" (exact TRY-IT step 7)→→ solved→Enter "Level 2/100"→Esc→q→ended; captured screens match TRY-IT steps 3-9 and evidence 01/11/13/16 (13-solved differs only by path, marked ≈). | tmux resize 100x40→60x20 (play has no resize step) → clean full board, no stale text; TRY-IT covers all four "Success looks like" outcomes, ends with Quit; evidence files 01-16 all exist. | Minor notes (not rejects): my first play script wrongly put `r` mid-solution and re-ran clean; one run-1 capture caught the solved status line mid-redraw (capture artifact — same binary, no source change; canonical status-line-1 layout confirmed by later run and evidence files); fresh-clone block not re-cloned but every quoted command passes on this tree.
