@@ -1,0 +1,2 @@
+Check: sh -c 'printf "#####\n#@$.#\n#####\n\n#####\n#@$..#\n#####\n" > /tmp/uxmis.xsb; ./qwenban solve /tmp/uxmis.xsb >/dev/null 2>&1; test $? -eq 1'
+Real output: check-exit=0; visible run prints `qwenban: /tmp/uxmis.xsb: level 2 has 1 boxes and 2 goals`, solve-exit=1.
