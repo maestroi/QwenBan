@@ -39,9 +39,9 @@ func Run(startLevel int) error {
 		return err
 	}
 	out := os.Stdout
-	fmt.Fprint(out, "\x1b[?1049h\x1b[2J\x1b[H") // alternate screen, cleared, home
+	fmt.Fprint(out, "\x1b[?1049h\x1b[?25l\x1b[2J\x1b[H") // alternate screen, cursor off, cleared, home
 	defer func() {
-		fmt.Fprint(out, "\x1b[?1049l\x1b[?25h") // leave alternate screen, cursor shown
+		fmt.Fprint(out, "\x1b[?25h\x1b[?1049l") // cursor shown, screen restored
 		term.Restore(in, old)
 	}()
 
@@ -74,8 +74,21 @@ func Run(startLevel int) error {
 		} else {
 			renderList(&b, sel, h)
 		}
-		frame := "\x1b[H" + strings.ReplaceAll(b.String(), "\n", "\r\n") + "\x1b[0J"
-		fmt.Fprint(out, frame)
+		// Home, erase-and-write every line, clear to end of screen. No
+		// trailing newline (a final \r\n past the last row would scroll), and
+		// \x1b[2K per line so blank rows still wipe stale characters.
+		var frame strings.Builder
+		frame.WriteString("\x1b[H")
+		lines := strings.Split(strings.TrimRight(b.String(), "\n"), "\n")
+		for i, ln := range lines {
+			frame.WriteString("\x1b[2K")
+			frame.WriteString(ln)
+			if i < len(lines)-1 {
+				frame.WriteString("\r\n")
+			}
+		}
+		frame.WriteString("\x1b[0J")
+		fmt.Fprint(out, frame.String())
 	}
 
 	// Keys arrive on their own goroutine so a resize redraws even with no
