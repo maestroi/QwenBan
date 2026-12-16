@@ -129,3 +129,85 @@
     `const version = "0.1.0"`, `--version` prints it), the CHANGELOG 0.1.0
     section and the release workflow's tag check; a person pushes it (never
     me) to trigger .github/workflows/ci.yml's release job.
+
+- [solo] Built GOAL.md 0.2.0 (solver, hint key, own level files, progress)
+  on top of 0.1.0 and verified each ACCEPTANCE.md milestone from the
+  product as a person sees it. Toolchain go1.27.0 linux/amd64;
+  `./verify.sh` → `verify: OK` (build, vet, test, gofmt); every old check
+  m1-m7 re-run green (m1/m7's version pins moved to 0.2.0 with the bump)
+  and the new checks g2-m1..g2-m7 pass (`sh checks/g2-mN.sh` → `OK`).
+  New code: `levelfile.go` (level-file parser + validation), `solver.go`
+  (push-optimal A*, the game's own code), `progress.go` (per-file best
+  results), CLI `solve`/`play`, TUI hint/list/progress; `testdata/` holds
+  the level files (data, no binaries committed).
+
+  Verified (command → real output):
+  - M1 `./qwenban --version` → `qwenban 0.2.0`; `go test ./...` → ok
+    (parser, solver replays, dead positions); `./qwenban solve
+    testdata/wiki.xsb` → `R` rc 0 (the Wiki example `##### / #@$.# /
+    #####` needs the one right push); `./qwenban solve
+    testdata/unsolvable.xsb` → `no solution` rc 1; headless level 1 still
+    solves with the 0.1.0 sequence; `git ls-files` has no `qwenban`
+    (`sh checks/g2-m1.sh` → `g2-m1: OK`).
+  - M2 first ten unfiltered + first ten hard Boxoban puzzles each in their
+    own `testdata/*.xsb` (extracted from the pinned files; the hard copy
+    fetched to /tmp/opencode/boxoban-hard000.txt, outside the repo):
+    every solve well under a minute — unfiltered 0.00s each, hard max
+    0.02s (hard-06); the ten unfiltered solutions replay through the
+    built-ins (`--headless --level N --moves "$(./qwenban solve
+    testdata/unfiltered-NN.xsb)"` → `solved` for N=1-10) and each hard
+    solution replayed on its puzzle in the TUI (arrow keys generated from
+    the solution, `openloop play`, 41-130 steps per puzzle) ends
+    `Solved in ...` (`sh checks/g2-m2.sh` → `g2-m2: OK`; level 1's
+    solution `UUUUUruLLdrddddrUUUluurRllddrrUU`, 32 moves).
+  - M3 in built-in level 1, `h` → status `hint: push the box at row 8,
+    column 6 up` and the box marked in reverse video (tmux `capture-pane
+    -e` shows `#####\e[7m$\e[0m ###`); any move clears the hint; the
+    hint's solution replayed push by push ends `Solved in ...`; after a
+    wrong push (deadlock.xsb: box pushed to row 3) `h` still leads; one
+    more push strands it on the goal-less bottom row → `no solution from
+    here: u undo, r restart`, and `u` clears it back to the counters;
+    corner.xsb's box walked into the top-left corner → the same stuck
+    message (`sh checks/g2-m3.sh` → `g2-m3: OK`).
+  - M4 `./qwenban play testdata/classic.xsb` → list `qwenban - Sokoban:
+    classic.xsb levels 1-2` with `  1   2 `; level 1 (Wiki example)
+    solved with one Right (`Solved in 1 moves, 1 pushes.`), Enter starts
+    level 2, its 254-move solution (solved as testdata/level20x10.xsb,
+    the same board) plays it to `Solved in ...`; the Boxoban `; N` file
+    testdata/boxoban-mini.xsb works the same (265 + 38 openloop play
+    steps, `sh checks/g2-m4.sh` → `g2-m4: OK`).
+  - M5 `XDG_DATA_HOME=<tmp> ./qwenban play testdata/classic.xsb`, solve
+    level 1, quit, relaunch → list shows `✓ 1` and the detail line
+    `✓ 1: best 1 moves`; the store is per file:
+    `<tmp>/qwenban/-home-...-testdata-classic.xsb-f35bb3be.json` holds
+    `{"1": {"moves": 1, "pushes": 1}}`; the built-in list (its own
+    `builtin` store) shows no marks (`sh checks/g2-m5.sh` →
+    `g2-m5: OK`).
+  - M6 three crafted files (no level / not closed by walls / 1 box 2
+    goals) on both `solve` and `play`: one line each, rc 1, no panic,
+    naming file and level — `qwenban: <tmp>/empty.xsb: no levels in
+    file`, `qwenban: <tmp>/open.xsb level 1: not closed by walls`,
+    `qwenban: <tmp>/mismatch.xsb level 1: 1 boxes, 2 goals` (`sh
+    checks/g2-m6.sh` → `g2-m6: OK`).
+  - M7 README documents the solver, hints, own files and the progress
+    location; CHANGELOG has the 0.2.0 section; the CI check job (push
+    and PR) gains the solver outcomes (wiki `R`, unsolvable stuck,
+    unfiltered-01 replays through the game, hard-05 solves); the v* tag
+    release job (linux amd64 + GitHub Release with the CHANGELOG section)
+    exists unchanged — proven by the file plus `--version` printing
+    0.2.0, no tag pushed (`sh checks/g2-m7.sh` → `g2-m7: OK`).
+
+  Could not do / caveats:
+  - The solver optimizes pushes, not moves (GOAL non-goal): level 1's
+    solution is 32 moves where the 0.1.0 BFS-derived sequence was 23;
+    both end `solved`.
+  - Freeze detection treats box cycles as frozen (conservative): it could
+    in principle prune a movable state; no test puzzle is affected.
+  - State keys pack one byte pair per square, so boards up to 65535
+    squares are exact (Boxoban is 10x10, classic 20x10).
+  - A solved 3-digit level number marks one column wider (`✓100 ` vs
+    `100 `); cosmetic only.
+  - No tag pushed, no PR merged, no DONE file — a person does those.
+    Suggested tag: `v0.2.0` — matches the manifest version (main.go
+    `const version = "0.2.0"`, `--version` prints it), the CHANGELOG
+    0.2.0 section and the release workflow's tag check.
