@@ -6,9 +6,12 @@
 # stamps the tag into --version and publishes a GitHub Release with the
 # CHANGELOG section as notes; README covers install, keys, headless, the
 # Boxoban source and its licence; the Boxoban LICENSE ships next to the
-# levels; and the v0.1.0 tag exists on origin (judged by ls-remote, the only
-# place a pushed tag lives — a local tag alone means no Release; a person
-# pushes it, until then this check fails honestly).
+# levels; and the shipped state exists: the v0.1.0 tag on origin (judged by
+# ls-remote, the only place a pushed tag lives — a local tag alone means
+# nothing was pushed) AND the GitHub Release for it published (release.yml
+# does that on the tag). A person does both; until then this check fails
+# honestly on the missing tag alone. QWENBAN_REL_URL overrides the Release
+# API URL (tests judge that branch against a fake API, no network).
 set -e
 here=$(cd "$(dirname "$0")/.." && pwd)
 tmp=$(mktemp -d)
@@ -50,10 +53,26 @@ need "$readme" "Apache" "README names the licence"
 
 test -s levels/LICENSE || { echo "m7: FAIL levels/LICENSE missing"; fails=$((fails + 1)); }
 
-if ! git ls-remote --tags origin refs/tags/v0.1.0 2>/dev/null | grep -q "refs/tags/v0.1.0"; then
+if git ls-remote --tags origin refs/tags/v0.1.0 2>/dev/null | grep -q "refs/tags/v0.1.0"; then
+	# Tag pushed: shipped means the GitHub Release for it exists too. The
+	# REST API answers 200 only when a Release with that tag name exists.
+	url=$(git remote get-url origin 2>/dev/null || true)
+	case $url in
+	git@github.com:*) repo=${url#git@github.com:} ;;
+	https://github.com/*) repo=${url#https://github.com/} ;;
+	*) repo="" ;;
+	esac
+	repo=${repo%.git}
+	relurl=${QWENBAN_REL_URL:-}
+	[ -n "$relurl" ] || [ -z "$repo" ] || relurl="https://api.github.com/repos/$repo/releases/tags/v0.1.0"
+	if [ -n "$relurl" ] && ! curl -sf -o /dev/null "$relurl"; then
+		echo "m7: FAIL tag v0.1.0 pushed but no GitHub Release v0.1.0 is published (release.yml did not run or failed)"
+		fails=$((fails + 1))
+	fi
+else
 	echo "m7: FAIL tag v0.1.0 not pushed — no GitHub Release exists yet (a person pushes the tag)"
 	fails=$((fails + 1))
 fi
 
 [ "$fails" -eq 0 ] || { echo "m7: FAIL $fails check(s) failed"; exit 1; }
-echo "m7: OK — version 0.1.0, CI and release workflows complete, README complete, licence shipped, tag present"
+echo "m7: OK — version 0.1.0, CI and release workflows complete, README complete, licence shipped, tag and Release present"

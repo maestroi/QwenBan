@@ -8,5 +8,5 @@
 - **m4** (M4): `sh checks/m4.sh`
 - **m5** (M5): `sh checks/m5.sh`
 - **m6** (M6): `sh checks/m6.sh`
-- **m7** (M7): `sh checks/m7.sh`
+- **m7** (M7): `sh checks/m7.sh` — judges the shipped state: the v0.1.0 tag on origin (ls-remote) plus the published GitHub Release for it (a tag without a Release fails); fails honestly on the missing tag alone until a person pushes it.
 - **release-dry-run**: `sh scripts/release_check.sh` — the release workflow's mechanism (tag stamped into `--version`, CHANGELOG `## 0.1.0` notes extracted) dry-run against the manifest version; fails on a tree whose CHANGELOG lost the section.
