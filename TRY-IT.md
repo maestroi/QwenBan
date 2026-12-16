@@ -2,9 +2,12 @@
 
 Every command below was run on this tree; the quoted output is the real
 output. The steps follow what the checks in `checks/` (m1–m8, see
-CHECKS.md) actually ran, and cover every outcome in GOAL.md's "Success
-looks like": nothing broken, the solver works on both Boxoban sets, `h`
-leads to the win, and your own level files play with progress kept.
+CHECKS.md) and the blind first-play session (screens 01–19 in
+`.git/openloop-evidence/ux/1216-1043-First-play-a-fresh-tester/`) actually
+ran, and cover every outcome in GOAL.md's "Success looks like": nothing
+broken, the solver works on both Boxoban sets, `h` leads to the win, and
+your own level files play with progress kept. Where a step is a screen a
+person sees, the matching capture is named.
 
 ## What to install / build
 
@@ -52,6 +55,10 @@ arrows/WASD move  h hint  u undo  r restart  Esc list  q quit
 `Up` pushes the box below the player (`#####$$###` / `#####@ ###`,
 `Level 1/100  moves 1  pushes 1`); `u` undoes, `r` restarts, `Esc` returns
 to the list, `q` quits and restores the terminal — all as in 0.1.0.
+Matches: the level-1 solved line is
+`.git/openloop-evidence/ux/1216-1043-First-play-a-fresh-tester/11-solved.txt`
+(`Solved in 23 moves, 15 pushes. Enter: next level`); the same undo state
+(`moves 0  pushes 0`) is `06-undo.txt` on the tester's level 3.
 Headless still works:
 
 ```sh
@@ -135,6 +142,10 @@ then the box beside it is pushed down into a corner it can never leave):
 no solution from here: u undo, r restart
 ```
 
+Matches: that exact line is `18-nohint.txt` in the same evidence
+directory; the hint line on the tester's level 3 (same status line, that
+level's box) is `05-hint.txt` (`hint: push the box at row 8, column 8
+down`).
 `u` takes the push back and `h` leads on again.
 
 Automated: `sh checks/m6.sh` → `m6 OK: h leads push by push to the solve; dead corner -> message; u -> hint again`.
@@ -167,6 +178,11 @@ qwenban — classic.xsb
     2/2
 ```
 
+Matches: the file list layout is `15-playlist.txt` (titled with the
+tester's `two.xsb`), the solved line is `17-play-solved.txt` (exact), the
+per-file mark is `19-playlist-progress.txt` (`>   1/2 ✓ best 1 moves`,
+exact); the built-in list keeping `1/100 ✓ best 23 moves` across a restart
+is `13-restart-list.txt`.
 Progress is stored per level set under `$XDG_DATA_HOME/qwenban/` (default
 `~/.local/share/qwenban/`); a fresh `XDG_DATA_HOME` shows no marks.
 
