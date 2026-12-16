@@ -1,0 +1,35 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.27'
+      - name: build linux amd64
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          GOOS=linux GOARCH=amd64 go build -o "qwenban-$GITHUB_REF_NAME" .
+          "./qwenban-$GITHUB_REF_NAME" --version | grep -qx "$version"
+      - name: release notes from CHANGELOG
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          awk -v ver="## $version" 'index($0, ver) == 1 {p = 1; print; next} /^## /{p = 0} p' CHANGELOG.md > notes.md
+          test -s notes.md
+          cat notes.md
+      - name: publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" "qwenban-$GITHUB_REF_NAME" \
+            --title "$GITHUB_REF_NAME" --notes-file notes.md
