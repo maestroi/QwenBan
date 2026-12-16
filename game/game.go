@@ -5,6 +5,7 @@ package game
 
 import (
 	"fmt"
+	"sort"
 	"strings"
 )
 
@@ -136,6 +137,28 @@ func NewState(rows []string) (State, error) {
 	}
 	s.initial = snapshot{player: s.player, boxes: copyOf(s.boxes)}
 	return s, nil
+}
+
+// View is a board the way the solver reads it: walls and goals as flags
+// over r*w+c cells, the box cells sorted, and the player's cell.
+type View struct {
+	W, H   int
+	Walls  []bool
+	Goals  []bool
+	Boxes  []int
+	Player int
+}
+
+// View returns the state's board as the solver's input.
+func (s State) View() View {
+	boxes := make([]int, 0, 8)
+	for i, b := range s.boxes {
+		if b {
+			boxes = append(boxes, i)
+		}
+	}
+	sort.Ints(boxes)
+	return View{W: s.w, H: s.h, Walls: s.walls, Goals: s.goals, Boxes: boxes, Player: s.player}
 }
 
 // idx maps a row and column to a cell index, or -1 when off the board.
