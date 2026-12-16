@@ -160,14 +160,15 @@ func loadLevel(n int) (game.State, error) {
 }
 
 // draw renders the whole screen in place: the level list, or the board
-// with its status and hint lines.
+// with its status and hint lines. Raw mode clears OPOST, so every line
+// ends with CRLF.
 func draw(list bool, sel, lvl int, st game.State) {
 	_, h := size()
 	var b strings.Builder
 	b.WriteString("\x1b[2J\x1b[H")
 	if list {
-		b.WriteString("qwenban - level list\n")
-		b.WriteString("arrows/WASD move  Enter play  q quit\n")
+		b.WriteString("qwenban - level list\r\n")
+		b.WriteString("arrows/WASD move  Enter play  q quit\r\n")
 		viewport := h - 3
 		if viewport < 1 {
 			viewport = 1
@@ -184,23 +185,23 @@ func draw(list bool, sel, lvl int, st game.State) {
 		}
 		for i := start; i < start+viewport; i++ {
 			if i == sel {
-				fmt.Fprintf(&b, "\x1b[7m %3d \x1b[0m\n", i+1)
+				fmt.Fprintf(&b, "\x1b[7m %3d \x1b[0m\r\n", i+1)
 			} else {
-				fmt.Fprintf(&b, " %3d \n", i+1)
+				fmt.Fprintf(&b, " %3d \r\n", i+1)
 			}
 		}
 	} else {
 		for _, row := range st.Render() {
 			b.WriteString(row)
-			b.WriteByte('\n')
+			b.WriteString("\r\n")
 		}
-		b.WriteByte('\n')
+		b.WriteString("\r\n")
 		if st.Solved() {
-			fmt.Fprintf(&b, "Solved in %d moves, %d pushes. Enter: next level\n", st.Moves(), st.Pushes())
+			fmt.Fprintf(&b, "Solved in %d moves, %d pushes. Enter: next level\r\n", st.Moves(), st.Pushes())
 		} else {
-			fmt.Fprintf(&b, "Level %d/%d  moves %d  pushes %d\n", lvl+1, levels.Count, st.Moves(), st.Pushes())
+			fmt.Fprintf(&b, "Level %d/%d  moves %d  pushes %d\r\n", lvl+1, levels.Count, st.Moves(), st.Pushes())
 		}
-		b.WriteString("arrows/WASD move  u undo  r restart  Esc list  q quit\n")
+		b.WriteString("arrows/WASD move  u undo  r restart  Esc list  q quit\r\n")
 	}
 	fmt.Print(b.String())
 }
