@@ -20,3 +20,28 @@
 - [ux] Typing the solver's line into the play screen: `d` moved, then `r` restarted the level (board reset, moves 0) and `u` undoes — the `l u r d` output collides with the play commands; uppercase `D` did nothing (moves 0) though the README writes "W A S D".
 - [ux] Verdicts: M1 met, M2 met (solvable path; unsolvable not exercised), M3 met, M4 met, M5 met, M6 met, M7 cannot tell (hard set not fetched), M8 met for README content (`--help` not promised).
 - [ux] Ranked gaps: 1 list flicker per keypress; 2 solver output not replayable in the TUI (silent restart/undo); 3 `--help` rejected; 4 uppercase WASD ignored; 5 one-off startup failure (unconfirmed). No fix items: PLAN.md has no closed `- [x]` milestone and nothing stopped the play this increment tests.
+
+## [devops] Release prep for 0.2.0 (2026-12-16)
+- Docs/manifest/release-plumbing only: no source, tests or verify.sh touched; nothing pushed, no tag created, no release published.
+- README.md brought up to date with the product as the first play (1618) found it: keys are arrows + lowercase w a s d (uppercase does nothing — `.../20-after-D.txt` stays moves 0); "redrawn in place" replaced by the real behaviour (alternate screen, every key press clears and redraws the whole screen — raw capture of `ddq` holds three `\e[2J`; README now says it can flicker over a slow link); hint example is the recorded `hint: push the box at row 3, column 3 right` (`.../06-after-h.txt`); progress mark is the recorded `1 ✓ best 42 moves` (`.../01-start.txt`); solver timing "milliseconds" replaced by the evidence m14 holds (under 5 s each). Install/run first; every GOAL.md feature (solve, hint, play FILE, progress, headless, errors, levels+licence) has its real output or named evidence.
+- CHANGELOG.md: 0.2.0 section kept (it lists what this goal changed); only the "milliseconds" claim fixed to "seconds (checks/m14.sh: under 5 s each)". `git tag -l 'v*' --sort=-v:refname | head -1` is empty — no release exists — so 0.2.0 stands, no bump.
+- TRY-IT.md rewritten for this goal from the 1618 play (screens 01–20) and NOTES.md real output: build+`--version` → 0.2.0; §1 Success 1 (`./verify.sh` → `verify: ok`, `sh checks/m8.sh` → `m8: ok`, TUI walk 23 steps passed); §2 Success 2 (`sh checks/m14.sh` → `m14: ok`, m9 pair `R`/`no solution`, `--headless --file` replay `solved`); §3 Success 3 (m10's exact hint sequence, `play: 21 steps passed` + `m10: ok`); §4 Success 4 (m11 `play: 7`+`play: 28 steps passed`, wiki.xsb by hand to `Solved in 1 moves, 1 pushes.`, m12 progress in an isolated XDG_DATA_HOME, `best 1 moves` survives restart 2/2); §5 errors (`--level 0` → range line — the stale "opens the list" deviation removed, fixed by 6bd3113; m13's three bad-file lines re-run for exact texts: `file holds no levels` / `not closed by walls` / `2 boxes, 1 goals`, all rc=1); known quirks from the 1618 play (flicker, no `--help`, uppercase WASD, solver letters collide with play keys); ends with how to quit.
+- Workflows: both parse as YAML (`python3 yaml.safe_load`: ci.yml 7 steps, release.yml 6 steps); actionlint not installed (`command -v actionlint` → nothing). Every ci.yml step run locally, all pass: `./verify.sh` → `verify: ok`; `go build -o qwenban .` ok; headless step: `--moves ll` → `not solved`, level-1 solution → `solved`, `--level 100` → 11 lines; solver step: hard/000.txt fetched (12000 lines), unfiltered 0/3/7 solved (35/54/51 moves) and hard 0/3/7 solved (62/82/70 moves), every solution replaying to `solved`. release.yml simulated with `GITHUB_REF_NAME=v0.2.0`: manifest version 0.2.0 matches the tag; the awk notes extraction produced the non-empty 11-line 0.2.0 section (`gh release create` itself not run — a person pushes the tag).
+- REFERENCES.md: all four links still answer (HTTP 200: sokobano.de Level_format, boxoban README, unfiltered/test/000.txt, hard/000.txt at the pinned commit) — none dropped. ARCHITECTURE.md matches the code (no .go changed since 4963ef7).
+- Fresh-clone proof — README's build-from-source instructions alone, `git clone . $(mktemp -d)` at 7cc1cd7:
+
+	$ go build -o qwenban .
+	$ ./qwenban --version
+	0.2.0
+	$ ./qwenban --headless --level 1 --moves ll | tail -n 1
+	not solved          (rc=0)
+	$ printf '#####\n#@$.#\n#####\n' > t.xsb && ./qwenban solve t.xsb
+	R                   (rc=0)
+	$ go test ./...
+	ok  	qwenban/game	0.006s
+	ok  	qwenban/levels	0.023s
+	ok  	qwenban/progress	0.006s
+	ok  	qwenban/solver	0.197s
+	ok  	qwenban/tui	0.007s
+
+- `sh checks/m7.sh` → `m7: ok`; `sh checks/m15.sh` → `m15: ok` (both after the doc edits). Suggested tag: **v0.2.0** (main.go `const version = "0.2.0"` = CHANGELOG `## [0.2.0]`; GOAL.md: "this goal ends with version 0.2.0"; no v* tag exists yet).

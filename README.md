@@ -29,8 +29,8 @@ The clone builds and runs from this alone. Check it:
 	./qwenban --version
 	0.2.0
 
-(That is the real output — the solver session rebuilt in a fresh clone
-in a temp dir with the command above and ran `./qwenban --version`;
+(That is the real output — a fresh clone of this repo in a temp dir
+built with the command above and ran `./qwenban --version`, 2026-12-16;
 NOTES.md has the whole run.)
 
 ## Run and play
@@ -49,9 +49,9 @@ The level list — the real first screen, recorded by the first play as
 	   2
 	   ...
 
-Arrow keys (or W/S, A/D) move the selection — the chosen level shows in
-reverse video — Enter starts it, `q` or Esc quits, leaving the terminal
-exactly as it was (screen restored, cursor shown).
+Arrow keys (or w/s, a/d — lowercase) move the selection — the chosen
+level shows in reverse video — Enter starts it, `q` or Esc quits,
+leaving the terminal exactly as it was (screen restored, cursor shown).
 
 In a level the board is drawn with the standard Sokoban characters, one
 cell per square: `#` wall, `@` player, `+` player on a goal, `$` box,
@@ -74,7 +74,7 @@ saw it (`.../02-after-right-arrow.txt`):
 
 | keys | action |
 | --- | --- |
-| arrows / W A S D | move one square; walking into a box pushes it when the square behind it is floor or goal |
+| arrows / w a s d | move one square (lowercase only — an uppercase letter does nothing, the first play found); walking into a box pushes it when the square behind it is floor or goal |
 | h | hint: solve the position and mark the box the solver pushes next |
 | u | undo the last move (a push is undone with the box), as many times as there are moves; keeps working after the level is solved |
 | r | restart the level |
@@ -99,8 +99,13 @@ pushes. Enter: next level`. Level 1 solved in the recorded play
 `u` after solving gives `Level 1/100  moves 41  pushes 16`, the last
 push again re-solves, and Enter starts `Level 2/100`.
 
-The screen is redrawn in place (alternate screen); a terminal resized
-while playing redraws the board whole (checks/m6.sh, NOTES.md).
+The game runs on the alternate screen and restores the terminal on
+exit — screen as it was, cursor shown (checks/m2.sh, m6.sh, NOTES.md).
+Every key press clears the screen and redraws it whole, so over a slow
+link the screen can flicker (the first play's raw capture of `ddq`
+holds one clear per key: three `\e[2J` for entry and two presses,
+NOTES.md); a terminal resized while playing redraws the board whole
+(checks/m6.sh).
 
 ## Headless mode
 
@@ -144,22 +149,24 @@ A level with no solution prints `no solution` and exits 1. The solver
 is the program's own A* search over box placements — guided by a
 min-cost box-to-goal matching, pruned with corner and freeze
 deadlocks — standard library only; the first ten hard Boxoban puzzles
-solve in milliseconds (checks/m14.sh).
+each solve in seconds (checks/m14.sh: under 5 s each, NOTES.md).
 
 ## Hints
 
 While playing, `h` solves the current position: the board marks the box
 the solver pushes next (`B` in its place) and the status line names the
-push — rows and columns count from 1, top left:
+push — rows and columns count from 1, top left. The first play pressed
+`h` on built-in level 2 (`.git/openloop-evidence/ux/1216-1618-First-play-a-fresh-tester/06-after-h.txt`):
 
-	hint: push the box at row 4, column 6 left
+	hint: push the box at row 3, column 3 right
 
 It works from your own moves, and a position that cannot be solved any
 more says:
 
 	no solution from here: u undo, r restart
 
-Any move, `u`, `r` or Esc clears the hint (checks/m10.sh).
+Any move, `u`, `r` or Esc clears the hint (checks/m10.sh: after `u`,
+`h` hints again).
 
 ## Playing your own level files
 
@@ -178,9 +185,10 @@ moves on file levels the same way the built-in headless mode does.
 ## Progress
 
 Solving a level records its best result — the fewest moves it took —
-and the level list marks every solved level:
+and the level list marks every solved level. The first play's list,
+after an earlier session had solved level 1 (`.git/openloop-evidence/ux/1216-1618-First-play-a-fresh-tester/01-start.txt`):
 
-	   3 ✓ best 63 moves
+	   1 ✓ best 42 moves
 
 Progress lives in `$XDG_DATA_HOME/qwenban/progress.json` (default
 `~/.local/share/qwenban/progress.json`), per level source: the
@@ -219,4 +227,6 @@ Apache-2.0 licence ship beside the levels in `levels/data/`
 ## Checking it yourself
 
 TRY-IT.md is the guide the first play and the checks followed: every
-step with its real output and the recorded screens it matches.
+step with its real output and the recorded screens it matches
+(`.git/openloop-evidence/ux/1216-1618-.../01–20`), walking GOAL.md's
+four "Success looks like" outcomes and ending with how to quit.
