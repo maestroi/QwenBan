@@ -70,3 +70,62 @@
   - M3 met behaviorally: my solution headless → board + `solved` exit 0; `--moves z`→error exit 1; `d` blocked→unchanged; `u` pushes (7,5)→(6,5), player→(7,5). Disagreement: ACCEPTANCE M3's literal rows "#####$###/#####@###" describe an unchanged board vs the real push — notes wrong, game right.
   - M2 met as far as play shows: level 1 matches puzzle 0 ground truth (`#####@####` row, 4 boxes/4 goals); levels 2, 100 render plausible 4/4 boards (full 100-row check is m2's go test). M7 not play-tested beyond --version/README content.
   - Gaps ranked (minor, none blocks first play): 1) `--help` is an "unknown flag" (M1-consistent, README covers keys); 2) selection highlight invisible in plain-text tooling; 3) after-100→list and resize redraw untested from play. No fix items: PLAN.md has no `- [x]` items, no PLAN-archive.md; no `later:` needed — nothing promised by a later item is missing.
+
+- [devops] Release prep (2026-12-16). Docs/manifest/pipeline only; no source,
+  tests or verify.sh touched; nothing pushed, no tags created.
+  - `.github/workflows/ci.yml` reworked: check job (push + PR) now runs
+    `./verify.sh` (build, vet, test, gofmt) on a cached build (setup-go
+    module cache + actions/cache on ~/.cache/go-build) plus the headless
+    outcomes GOAL.md's Done means names; release job on `refs/tags/v` builds
+    linux amd64, checks `--version` against the tag (manifest version is
+    `const version` in main.go = 0.1.0), extracts the CHANGELOG section with
+    awk and publishes via softprops/action-gh-release. Kept in one file
+    because checks/m7.sh requires the release plumbing inside ci.yml. Every
+    step run locally today: `./verify.sh` → `verify: OK`; the five headless
+    greps all passed; `GOOS=linux GOARCH=amd64 go build` + `--version` =
+    `qwenban 0.1.0` matched `v0.1.0`; awk notes extraction → 1324 bytes,
+    starts "First release of `qwenban`". YAML parsed with python3+pyyaml
+    (jobs check, release); actionlint not installed here, so skipped.
+  - No git tags exist (`git tag -l 'v*'` empty), so CHANGELOG 0.1.0 stays
+    (newer than no last release); section lists what the goal changed.
+  - README: install (build from source + download from Releases) and run
+    first, then every GOAL.md user-facing feature (list keys, board chars,
+    status/hint lines, push/blocked rules, u/r incl. after solving, solved
+    line + Enter, --level/--version/--headless, error contract, resize
+    redraw, levels source + Apache-2.0 LICENSE.txt); Checks paragraph
+    updated to the verify.sh CI. ARCHITECTURE.md: dropped the stale
+    "green field: no code exists yet" header, interface sketch now matches
+    game.go/levels.go as written (Board.Render method, Game hist []histEntry,
+    CanUndo/Board/Moves/Pushes, Level(n)), notes the version const.
+    REFERENCES.md: all four links re-fetched today → HTTP 200, kept.
+  - TRY-IT.md rewritten: build, then 12 numbered steps, each with the exact
+    command/keys and the real output, attributed to NOTES.md M1-M7 / the
+    [ux] play test and naming screens from
+    .git/openloop-evidence/ux/1216-1802-First-play-a-fresh-tester/; covers
+    all four "Success looks like" outcomes (1: steps 3-7; 2: step 8,
+    TestLevelsMatchUpstream; 3: step 10; 4: step 12) and ends with how to
+    quit. Headless/error examples re-run today and quoted.
+  - Fresh-clone proof (committed tree, `git clone . $(mktemp -d)`, README
+    instructions only) — real output:
+
+        $ go build -o qwenban .        # README Install
+        build rc=0                     # no output on success
+        $ ./qwenban --version          # README Run
+        qwenban 0.1.0
+        $ ./qwenban --headless --level 1 --moves u | tail -1
+        not solved
+        $ ./verify.sh                  # README Checks
+        verify: go build
+        verify: go vet ./...
+        verify: go test ./...
+        ok  	qwenban	0.185s
+        verify: gofmt
+        verify: OK
+        verify rc=0
+        $ openloop play -- ./qwenban   # README Run, TUI path
+        play: 7 steps passed           # list → Enter → Level 1/100 → q → ended 0
+
+  - Suggested tag: `v0.1.0` — matches the manifest version (main.go
+    `const version = "0.1.0"`, `--version` prints it), the CHANGELOG 0.1.0
+    section and the release workflow's tag check; a person pushes it (never
+    me) to trigger .github/workflows/ci.yml's release job.
