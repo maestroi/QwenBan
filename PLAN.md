@@ -2,7 +2,7 @@
 
 Fast path: a solo session built toward the whole goal; these items judge it independently. A failing check or a tester's fix item sends the loop back to its normal path.
 
-- [ ] fix: board flickers — every frame clears the whole screen (a 3-move `script` recording holds six `\e[2J`; GOAL: the screen is "redrawn in place … not scrolled", and over SSH each clear can blank it), and the list footer omits the W/S and Esc keys GOAL allows in the list. Redraw in place (clear only on entry), add both hints to the footer, and strengthen checks/m2.sh to record a few moves and assert exactly one clear on entry, so the check fails while the flicker exists. (check: sh checks/m2.sh)
+- [x] fix: board flickers — every frame clears the whole screen (a 3-move `script` recording holds six `\e[2J`; GOAL: the screen is "redrawn in place … not scrolled", and over SSH each clear can blank it), and the list footer omits the W/S and Esc keys GOAL allows in the list. Redraw in place (clear only on entry), add both hints to the footer, and strengthen checks/m2.sh to record a few moves and assert exactly one clear on entry, so the check fails while the flicker exists. (check: sh checks/m2.sh)
 - [ ] M7 release shipped: a person merges the open PR and OpenLoop tags v0.1.0; then CI is green on the tag and the GitHub Release exists with the linux amd64 binary and the CHANGELOG notes. Nothing to build until then — m7.sh fails honestly on the missing tag alone, and pushing a tag is never the loop's item. (check: sh checks/m7.sh)
 
 - [x] [ux] First play: a fresh tester, blind to the author's notes, installs the product the way the README says and uses it like a first-time person (for a game: plays it), and judges whether it is what such a person expects and what GOAL.md promises
