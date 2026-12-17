@@ -1,0 +1,36 @@
+# DONE — qwenban goal met (2026-12-17, lead verification)
+
+Every ground-truth check passes and every GOAL.md criterion is met.
+Recorded by the loop: the 8 checks of CHECKS.md (m1–m8) — 8 pass
+(openloop.log: `new check "m8": pass=true`, then "plan exhausted: the
+lead checks the goal and re-plans"); the lead ran the one never-run
+check whose output was needed (release-prep, exit 0) and judged the
+other (flicker fix's inline check) covered by m8's recorded pass and
+MILESTONE-MET's `CHECK-PASS (clears: 1)` on the same command.
+
+## Checks (command → key real output)
+- `sh checks/m1.sh` — pass (recorded). `./qwenban --version` → `qwenban 0.1.0`; `--level 0`, `--level 101`, `--bogus` → one-line error (`qwenban: level 0 out of range (1-100)`, `qwenban: unknown flag --bogus`), exit 1, no panic (NOTES.md).
+- `sh checks/m2.sh` — pass (recorded). `--headless --level 1 --moves x` → `qwenban: invalid move "x" (want l u r d)`, exit 1; `--headless --level 1 --moves UUUUdddrUUUURdrUlULLLdR` → board + `solved`, exit 0 (NOTES.md).
+- `sh checks/m3.sh` — pass (recorded). `go test` diffs the 100 embedded levels against the pinned `unfiltered/test/000.txt` (raw.githubusercontent.com/google-deepmind/boxoban-levels/78011d8…/unfiltered/test/000.txt) row for row.
+- `sh checks/m4.sh` — pass (recorded). `openloop play`: list 1–100 with selection, Down→`[ 11]`, w→`[  1]`, Enter→`Level 11/100  moves 0  pushes 0`, q→ended, exit 0.
+- `sh checks/m5.sh` — pass (recorded). Level 1: push→`moves 1  pushes 1`, wall keeps 1, `u`→0, `r`→0; full 23-arrow solution → `Solved in 23 moves, 15 pushes. Enter: next level`; headless BFS solution → `solved`.
+- `sh checks/m6.sh` — pass (recorded). `--level 5` shows puzzle 4's board + `Level 5/100  moves 0  pushes 0` without a list step; tmux `resize-window` redraws in place; MARKER-FOUND survives `q`, shell answers after.
+- `sh checks/m7.sh` — pass (recorded). `.github/workflows/*.yml` exist and parse, `internal/levels/boxoban.txt` + `internal/levels/LICENSE` present, binary uncommitted (`git ls-files | grep -x qwenban` empty), `gofmt -l` empty, `./verify.sh` → `verify: OK`, `--version` → `qwenban 0.1.0`, README covers install/keys/headless/source/licence.
+- `sh checks/m8.sh` — pass (recorded). `m8: OK (1 clears)` — entry-only clear; the fix's own inline check on the pre-fix build gave `CHECK-FAIL (clears: 6)`, on the fixed build `CHECK-PASS (clears: 1)` (MILESTONE-MET), so it can fail.
+- Release-prep plan check (run by the lead today): `test -s README.md && test -s CHANGELOG.md && sh -c 'g=$(git log -1 --format=%H -- GOAL.md); t=$(git log -1 --format=%H -- TRY-IT.md); test -n "$t" && { test -z "$g" || git merge-base --is-ancestor "$g" "$t"; }'` → exit 0.
+
+## GOAL.md "Success looks like"
+1. Level 1 played from the list to solved with the keys, undo of the last push, re-push to the solved line, counters matching moves made — `openloop play` sessions in NOTES.md (evidence .git/openloop-evidence/ux/).
+2. Every built-in level equals puzzle N-1 of the pinned Boxoban file row for row — m3 / `go test`.
+3. Headless plays `l u r d` moves (upper case ok), prints the board and `solved`/`not solved`, exit 0; a bad letter → one-line error exit 1 — m2/m5.
+4. Quitting restores the terminal exactly; resize redraws in place — m6 (tmux marker test).
+
+## GOAL.md "Done means"
+- CI: `.github/workflows/ci.yml` runs `./verify.sh` (gofmt/vet/build/test) plus the headless-outcome step on push/PR; every step run locally on this tree (NOTES.md devops session).
+- Release: `release.yml` exists, parses, and its tag-vs-version check passes for v0.1.0 against `const version = "0.1.0"` in main.go; `GOOS=linux GOARCH=amd64 go build` produced dist/qwenban-linux-amd64.tar.gz locally. The `v*` tag and published Release exist only after a person merges (OpenLoop tags the merge) — per loop rule this counts as passing; `git tag -l 'v*'` is empty today, as it must be.
+- README: install, keys, headless mode, level source and licence — present (m7) and TRY-IT.md walks a person through Success 1–4 (release-prep check exit 0 today).
+
+## Constraints
+- Built with `go build -o qwenban .` at the repo root; stdlib + golang.org/x/term only (go.mod).
+- Boxoban data is Apache-2.0: `internal/levels/LICENSE` sits next to `boxoban.txt`; README names the source.
+- No build output committed: `git ls-files | grep -x qwenban` empty (m7); working tree clean at verification time.

@@ -1,0 +1,4 @@
+check: rm -f /tmp/opencode/ux-flicker.txt; (sleep 0.5; printf 'wwww'; sleep 1; printf 'q') | timeout 10 script -q -c './qwenban --level 1' /tmp/opencode/ux-flicker.txt >/dev/null 2>&1; test -s /tmp/opencode/ux-flicker.txt && test "$(grep -o "$(printf '\033\\[2J')" /tmp/opencode/ux-flicker.txt | wc -l)" -le 2
+real output (old build, before fix): CHECK-FAIL (clears: 6)
+real output (fixed build): CHECK-PASS (clears: 1)
+sh checks/m8.sh -> m8: OK (1 clears); ./verify.sh -> verify: OK

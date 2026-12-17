@@ -1,0 +1,36 @@
+name: Release
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.27'
+      - name: tag matches the version in main.go
+        run: |
+          ver="$(sed -n 's/^const version = "\([^"]*\)".*/\1/p' main.go)"
+          echo "main.go version: $ver, tag: $GITHUB_REF_NAME"
+          test "v$ver" = "$GITHUB_REF_NAME"
+      - name: build linux x86_64 (amd64)
+        run: |
+          mkdir -p dist
+          GOOS=linux GOARCH=amd64 go build -o dist/qwenban-linux-amd64 .
+          tar -czf dist/qwenban-linux-amd64.tar.gz -C dist qwenban-linux-amd64
+      - name: release notes from the CHANGELOG section
+        run: |
+          ver="${GITHUB_REF_NAME#v}"
+          awk -v v="$ver" 'index($0, "## " v) == 1 { f = 1; next } /^## / { f = 0 } f' CHANGELOG.md > dist/notes.md
+          test -s dist/notes.md || { echo "no CHANGELOG section for $ver"; exit 1; }
+      - name: publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/qwenban-linux-amd64.tar.gz --notes-file dist/notes.md

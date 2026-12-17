@@ -1,0 +1,39 @@
+name: CI
+on:
+  push:
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.27'
+      - name: cache the build
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/go-build
+            ~/go/pkg/mod
+          key: ${{ runner.os }}-go-${{ hashFiles('**/go.sum') }}
+          restore-keys: ${{ runner.os }}-go-
+      - name: verify (gofmt, go vet, go build, go test)
+        run: ./verify.sh
+      - name: headless outcomes
+        run: |
+          # verify.sh removes the binary it builds; rebuild (cached) for these
+          go build -o qwenban .
+          ./qwenban --version
+          # level 1 with its Boxoban puzzle 0 solution ends solved
+          ./qwenban --headless --level 1 --moves UUUUdddrUUUURdrUlULLLdR | tail -1 | grep -qx solved
+          # level 100 with its puzzle 99 solution ends solved
+          ./qwenban --headless --level 100 --moves rurrDrdLdDuuLUlDDlDldR | tail -1 | grep -qx solved
+          # any other level prints the board and a result line, exit 0
+          ./qwenban --headless --level 50 --moves l | tail -1 | grep -Eq '^(solved|not solved)$'
+          # a non-move letter is a one-line error, exit 1
+          if ./qwenban --headless --level 1 --moves x 2>/dev/null; then
+            echo "bad move letter accepted"
+            exit 1
+          fi
