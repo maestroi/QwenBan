@@ -48,3 +48,25 @@
   built per README `go build -o qwenban .`; `--version` -> `qwenban 0.1.0`; `--help`, `--level 101`, headless bad letter `x` -> one-line error, exit 1 (M1 met; GOAL does not promise --help).
   openloop play 100x40: list Down/Enter -> level 2; Right pushed a box (`moves 1  pushes 1`), Down into a wall counted nothing; u/r restored board+counters (M5, M6 met); 44 WASD keys -> `Solved in 44 moves, 16 pushes. Enter: next level`, Enter -> level 3 (M7 met); level 1: 23 keys -> `Solved in 23 moves, 15 pushes` — my independent simulation and the solved screenshot agree row for row; u after solve -> `moves 43 pushes 15`, r -> `moves 0` (M6 met); list scrolls (20x s -> selection 21, Enter -> `Level 21/100`), Esc/q left the old screen back, shell answered (M4 met); raw `script` recording: exactly one `\e[2J` (entry) + alt screen, 42 in-place line redraws, no flicker (M5 met); headless `--level 1 --moves <solution>` -> `solved`, exit 0 (M3 met); pinned-file diff: puzzle 0/1 == levels 1/2 row for row (M2 met by spot-check).
   Cannot tell: resize redraw, level 100 -> back to list, real CI/release run. Ranked gaps (none break GOAL.md, no fix items): later: `--help` flag (today: unknown-flag error); list header shows only `q quit`, omits Esc; board sits top-left with dead space below on a large terminal.
+- [solo] 2026-12-17 02:30 independent verification pass (session that
+  watched the harness reset the repo twice; verified the committed tree
+  as a person would): `./verify.sh` -> `verify: OK`; `sh checks/m1.sh`
+  through `m8.sh` each exited 0 ending `OK` (m1 version+errors one line
+  exit 1; m2 levels file == pinned 000.txt puzzles 0-99; m3 headless
+  empty/solution/blocked/bad-letter; m4-m7 openloop play green; m8
+  workflows, README, licence, no committed binary). Drove the TUI by
+  hand (21 steps passed): list `>  1`..`  100`, Down/w move selection,
+  Enter -> level 1, 23 arrow keys -> `Solved in 23 moves, 15 pushes.
+  Enter: next level`, `u` -> `Level 1/100  moves 22  pushes 14` with the
+  box back off its goal (`##  @$.  #`), Right -> solved again, Esc ->
+  list, q -> shell answers (terminal restored). Headless by hand:
+  level 100 `rurrDrdLdDuuLUlDDlDldR` -> `solved`; `--moves ''` ->
+  `not solved`; `--moves x` -> `qwenban: bad move letter "x"` exit 1;
+  `--level 0` -> `qwenban: level 0 out of range 1-100` exit 1;
+  `--version` -> `qwenban 0.1.0`. Resize 100x40 -> 60x20 on level 7:
+  board and `Level 7/100  moves 0  pushes 0` redrawn in place, rows
+  equal the headless draw. Level 3 board matches TRY-IT.md step 3.
+  `git ls-files` has no binary; `qwenban` is git-ignored. Could not
+  verify: a real GitHub Actions run and a published release (pushing a
+  tag is a person's action; only the workflow files and local 0.1.0 are
+  checkable), and SSH-specific behaviour beyond a local tmux terminal.
