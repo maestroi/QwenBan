@@ -34,6 +34,9 @@ That is the whole install — the binary has the levels embedded in it.
 ./qwenban --version     # print the version
 ```
 
+[`TRY-IT.md`](TRY-IT.md) walks through a full session with the exact
+keys and the real output.
+
 A level number outside 1–100, or an unknown flag, prints one line of
 error and exits 1.
 

@@ -1,12 +1,15 @@
-# TRY-IT — play qwenban in two minutes
+# TRY-IT — a play session, step by step
 
-Every step below was run in this repo; the outputs are what the terminal
-really showed.
+Every step below is exactly what I ran (or pressed) and what really
+came back. Build first:
 
-1. Build and ask the version:
+```sh
+go build -o qwenban .
+```
+
+1. **See the version.**
 
    ```sh
-   go build -o qwenban .
    ./qwenban --version
    ```
 
@@ -14,23 +17,41 @@ really showed.
    qwenban 0.1.0
    ```
 
-2. Ask for a level that does not exist — one line of error, exit code 1:
-
-   ```sh
-   ./qwenban --level 0; echo $?
-   ```
+2. **Open the level list.** Run `./qwenban`. The screen shows levels
+   1–100 with the selection on level 1:
 
    ```
-   qwenban: level 0 out of range 1-100
-   1
+   qwenban — Boxoban levels 1-100
+   up/down/W/S move  Enter start  q quit
+
+   >   1
+       2
+       3
+   ...
+    100
    ```
 
-3. See level 1 headless, no terminal needed — the level's rows, then the
-   outcome:
+3. **Move the selection and start a level.** Press Down twice, then
+   Enter (level 3 starts):
 
-   ```sh
-   ./qwenban --headless --level 1 --moves ''
    ```
+   ##########
+   #####. ###
+   #####.   #
+   #####  $ #
+   ##### $###
+   ##### .# #
+   ###   $  #
+   ###    $@#
+   ##     .##
+   ##########
+
+   Level 3/100  moves 0  pushes 0
+   arrows/WASD move  u undo  r restart  Esc list  q quit
+   ```
+
+4. **Back to the list and onto level 1.** Press Esc (back to the list,
+   selection kept), then Up twice and Enter — level 1 opens:
 
    ```
    ##########
@@ -43,58 +64,26 @@ really showed.
    #####$ ###
    #####@####
    ##########
-   not solved
-   ```
 
-4. Play level 1's solution headless (`l u r d` letters, upper case =
-   push) — the last line says `solved`:
-
-   ```sh
-   ./qwenban --headless --level 1 --moves UUUUdddrUUUURdrUlULLLdR | tail -n1
-   ```
-
-   ```
-   solved
-   ```
-
-5. Open the level list and start level 1 from it:
-
-   ```sh
-   ./qwenban
-   ```
-
-   The list shows levels 1 to 100 with `>` on the selection; press
-   `Down` (selection moves to 2), then `Enter`. Or skip the list:
-   `./qwenban --level 1`.
-
-6. In level 1, press `Up`. The player pushes the box and the counters
-   track it:
-
-   ```
-   ##########
-   ###    . #
-   ## .   $.#
-   ##    .$ #
-   #####    #
-   ####   ###
-   #####$$###
-   #####@ ###
-   ##### ####
-   ##########
-
-   Level 1/100  moves 1  pushes 1
+   Level 1/100  moves 0  pushes 0
    arrows/WASD move  u undo  r restart  Esc list  q quit
    ```
 
-   (`Down`, `Left` and `Right` are walls here: nothing happens and no
-   move is counted.)
+5. **Push a box.** Press Up: the player walks into the box at row 8 and
+   pushes it up one square; the counters go to 1 move, 1 push:
 
-7. Press `u`: the box comes back and the counters return to
-   `moves 0  pushes 0`, the board to `#####@####` on row 9.
+   ```
+   Level 1/100  moves 1  pushes 1
+   ```
 
-8. Press the solution keys — `Up Up Up Up Down Down Down Right Up Up Up
-   Up Right Down Right Up Left Up Left Left Left Down Right` (23 moves,
-   15 pushes). Every box lands on a goal:
+   Walking into a wall (e.g. Down from the start) counts nothing.
+
+6. **Undo it.** Press `u`: the box comes back and the counters return
+   to 0/0.
+
+7. **Solve level 1.** Press Up Up Up Up Down Down Down Right Up Up Up
+   Up Right Down Right Up Left Up Left Left Left Down Right (23 keys).
+   The last box lands on its goal and the status line becomes:
 
    ```
    ##########
@@ -109,19 +98,52 @@ really showed.
    ##########
 
    Solved in 23 moves, 15 pushes. Enter: next level
-   arrows/WASD move  u undo  r restart  Esc list  q quit
    ```
 
-9. Press `Enter`: level 2 opens with `Level 2/100  moves 0  pushes 0`.
-   Press `q` (or `Esc` for the list, `q` again to quit): the shell
-   prompt answers immediately, cursor visible, screen as before.
+8. **Undo and re-push after solving.** Press `u`: the solved line goes
+   back to `Level 1/100  moves 22  pushes 14` and the box is off its
+   goal again. Press Right: `Solved in 23 moves, 15 pushes. Enter: next
+   level` returns.
 
-10. Level 100 is solvable too — 22 moves, 9 pushes:
+9. **Next level, then quit.** Press Enter: level 2 opens
+   (`Level 2/100  moves 0  pushes 0`). Press Esc: back to the list.
+   Press `q`: the game exits and the shell prompt answers as before —
+   cursor shown, screen restored.
+
+10. **Headless, no terminal.** Play level 1 with the solution letters
+    (upper case = push; lower case works too):
 
     ```sh
-    ./qwenban --headless --level 100 --moves rurrDrdLdDuuLUlDDlDldR | tail -n1
+    ./qwenban --headless --level 1 --moves 'UUUUdddrUUUURdrUlULLLdR'
     ```
 
+    prints the final board and ends with:
+
     ```
+    ##### ####
+    ##########
     solved
     ```
+
+    With no moves it prints the start board and `not solved`:
+
+    ```sh
+    ./qwenban --headless --level 1 --moves ''
+    ```
+
+11. **Errors, one line each, exit code 1.**
+
+    ```sh
+    ./qwenban --level 101; echo $?
+    # qwenban: level 101 out of range 1-100
+    # 1
+    ./qwenban --bogus; echo $?
+    # qwenban: unknown flag "--bogus"
+    # 1
+    ./qwenban --headless --level 1 --moves x; echo $?
+    # qwenban: bad move letter "x"
+    # 1
+    ```
+
+For the automated proof of every milestone, run `sh checks/m1.sh` …
+`sh checks/m8.sh` (see CHECKS.md), and `./verify.sh` for the repo gate.
