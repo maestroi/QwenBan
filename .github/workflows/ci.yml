@@ -37,3 +37,37 @@ jobs:
             echo "bad move letter accepted"
             exit 1
           fi
+      - name: solver outcomes
+        run: |
+          go build -o qwenban .
+          tmp=$(mktemp -d)
+          # split the first three puzzles of each pinned set into .xsb files
+          awk '{if(/^; /){n++; if(n>3) exit} print}' internal/levels/testdata/000.txt |
+            awk -v d="$tmp" '
+              /^; / {n++; if(n>3) exit; f=sprintf("%s/u%d.xsb", d, n-1); next}
+              f != "" {print > f}'
+          awk '{if(/^; /){n++; if(n>3) exit} print}' internal/levels/testdata/hard000.txt |
+            awk -v d="$tmp" '
+              /^; / {n++; if(n>3) exit; f=sprintf("%s/h%d.xsb", d, n-1); next}
+              f != "" {print > f}'
+          # a few puzzles of each set: solve, then replay the solution
+          for i in 0 1 2; do
+            sol=$(./qwenban solve "$tmp/u$i.xsb")
+            ./qwenban --headless --level $((i + 1)) --moves "$sol" | tail -1 | grep -qx solved
+          done
+          for i in 0 1 2; do
+            sol=$(./qwenban solve "$tmp/h$i.xsb")
+            ./qwenban --headless --file "$tmp/h$i.xsb" --level 1 --moves "$sol" | tail -1 | grep -qx solved
+          done
+          # a level with no solution: one line, exit 1
+          printf '#######\n#$@   #\n#    .#\n#     #\n#######\n' > "$tmp/dead.xsb"
+          if ./qwenban solve "$tmp/dead.xsb"; then
+            echo "dead level accepted"
+            exit 1
+          fi
+          # a bad file: a one-line error naming the file, exit 1
+          printf '\n' > "$tmp/empty.xsb"
+          if ./qwenban solve "$tmp/empty.xsb" 2>&1 | grep -qv "$tmp/empty.xsb"; then
+            echo "bad file error does not name the file"
+            exit 1
+          fi
