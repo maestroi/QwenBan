@@ -202,16 +202,16 @@ func (u *ui) enter() {
 	}
 }
 
-// draw paints the whole screen in place from the top-left corner,
-// clearing it first so nothing of the other screen is left behind.
+// draw paints the whole screen in place from the top-left corner: every
+// row is positioned and erased to end-of-line, blank rows included, so
+// nothing of the other screen is left behind and nothing clears the
+// screen (only the entry clear in runTUI does that).
 func draw(out io.Writer, u *ui) {
 	var b strings.Builder
-	b.WriteString("\x1b[H\x1b[2J")
-	line := func(n int, text string) {
-		fmt.Fprintf(&b, "\x1b[%d;1H%s\x1b[K", n, text)
-	}
+	b.WriteString("\x1b[H")
+	lines := make([]string, 0, 14)
 	if u.mode == modeList {
-		line(1, "qwenban - levels 1-100")
+		lines = append(lines, "qwenban - levels 1-100", "")
 		for row := 0; row < 10; row++ {
 			parts := make([]string, 0, 10)
 			for col := 0; col < 10; col++ {
@@ -225,19 +225,24 @@ func draw(out io.Writer, u *ui) {
 					parts = append(parts, fmt.Sprintf(" %3d ", n))
 				}
 			}
-			line(3+row, strings.Join(parts, "  "))
+			lines = append(lines, strings.Join(parts, "  "))
 		}
-		line(14, listHint)
+		lines = append(lines, "", listHint)
 	} else {
-		for i, row := range u.g.Render() {
-			line(1+i, row)
+		lines = append(lines, u.g.Render()...)
+		for len(lines) < 11 {
+			lines = append(lines, "")
 		}
-		line(12, fmt.Sprintf("Level %d/100  moves %d  pushes %d", u.level, u.g.Moves(), u.g.Pushes()))
+		lines = append(lines, fmt.Sprintf("Level %d/100  moves %d  pushes %d", u.level, u.g.Moves(), u.g.Pushes()))
 		if u.g.Solved() {
-			line(13, fmt.Sprintf("Solved in %d moves, %d pushes. Enter: next level", u.g.Moves(), u.g.Pushes()))
+			lines = append(lines, fmt.Sprintf("Solved in %d moves, %d pushes. Enter: next level", u.g.Moves(), u.g.Pushes()))
 		} else {
-			line(13, keyHint)
+			lines = append(lines, keyHint)
 		}
+		lines = append(lines, "")
+	}
+	for i, text := range lines {
+		fmt.Fprintf(&b, "\x1b[%d;1H%s\x1b[K", i+1, text)
 	}
 	b.WriteString("\x1b[0m")
 	io.WriteString(out, b.String())

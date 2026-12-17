@@ -7,3 +7,4 @@
 - **m5** (M5): `sh checks/m5.sh`
 - **m6** (M6): `sh checks/m6.sh`
 - **m7** (M7): `sh checks/m7.sh`
+- **m8** (flicker): `sh checks/m8.sh`
