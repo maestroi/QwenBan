@@ -45,3 +45,11 @@ jobs:
             echo "bad move letter accepted"
             exit 1
           fi
+      - name: solver outcome on puzzles of each set
+        run: |
+          set -e
+          for f in testdata/unfiltered-p0.xsb testdata/unfiltered-p5.xsb testdata/hard-p0.xsb testdata/hard-p5.xsb; do
+            sol=$(./qwenban solve "$f")
+            case $sol in *[!LURDlurd]*|"") echo "bad solution for $f: $sol"; exit 1 ;; esac
+            ./qwenban --headless --file "$f" --level 1 --moves "$sol" | tail -n1 | grep -x 'solved'
+          done
