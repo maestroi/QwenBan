@@ -128,3 +128,62 @@
 - [ux] 2026-12-17 re-check: fast-typed keys all land (fresh tester; played blind — GOAL/README/on-screen keys — before reading notes). Exact check `go build -o qwenban . && printf 'wait Boxoban\nkey Enter\nwait Level 1/100\ntype wwww\nwait moves 4\nkey Escape\ntype q\nended\n' | /home/openloop/.local/bin/openloop play --size 100x40 -- ./qwenban` -> `play: 8 steps passed`, exit 0. Second fresh-start run with screens (evidence .git/openloop-evidence/ux/1217-0922-re-check-fast-typed-keys/, 01-04): `play: 12 steps passed`, exit 0; 02 `moves 0` -> 03 after four fast `w`: `Level 1/100  moves 4  pushes 4`, player exactly 4 rows up (#####@#### row 9 -> #####@   # row 5); clean list before/after, Esc->list, q exits, shell answers.
   - Verdict: premise-false confirmed twice — no key lost at fast-human pace; `wwdu` -> `moves 1 pushes 1` is correct play, not a dropped key. M1 (part exercised: list, Enter, WASD moves/pushes, Esc, q): met; other milestones not run in this re-check. No new gaps; no fix items filed; PLAN.md untouched (its re-check line is this increment's own, loop marks it).
   - `./qwenban --help` -> `qwenban: unknown flag "--help"` rc=1 again; README covers usage, GOAL.md promises no help flag: no fix item. later: accept --help/-h and print the keys table.
+- [devops] 2026-12-17 release prep (goal 0.2.0): TRY-IT.md rebuilt from
+  only what exists — the old guide cited session `1217-0218-...` and
+  `.png` screenshots that are not in `.git/openloop-evidence` (only the
+  two 2026-12-17 ux sessions are: `1217-0901-First-play-a-fresh-tester/`
+  01–30 and `1217-0922-re-check-fast-typed-keys/` 01–04), so every step
+  was re-run and re-attributed: 0901/0922 captures (01-start list,
+  02-level1-moves0, 03-after-wwww-moves4, 04-hint `#####H ###` + `hint:
+  push the box at row 8, column 6 up`, 06-undo2, 18-solved `Solved in
+  32 moves, 13 pushes`, 19-level2, 20-restart-list `✓ best 23 moves`,
+  21-file-list `qwenban — mini.xsb levels 1-2`, 22-file-solved `Solved
+  in 1 moves, 1 pushes`, 23-before-r/24-after-r, 04-after-escape-list)
+  plus checks re-run today — m2 (4 lines, `m2: OK`), m5 (`play: 15 steps
+  passed`; resize 100x40→60x20 redraws in place), m6 (`play: 19 steps
+  passed`; waits for `Solved in 23 moves, 15 pushes. Enter: next level`
+  after the 23 keys), g2m3 (`all ten solved and replayed in 0.1s
+  total`), g2m4 (wiki `row 2, column 3 right` + built-in `row 8, column
+  6 up` + wrong-push + dead lines), g2m5 (wiki/eight.xsb/boxoban3 all
+  OK), g2m6 (`✓ best 1 moves`, `wiki.xsb-532c6b5a.json`, default home
+  `boxoban000.json`) — plus CLI re-runs: `--version` → `qwenban 0.2.0`;
+  headless level 1 solution → board + `solved` rc=0, `--moves ''` →
+  `not solved`; errors `level 101 out of range 1-100` / `unknown flag
+  "--bogus"` / `bad move letter "x"` all rc=1; level 3 start board
+  (`--headless --level 3 --moves ''`) equals the old step-3 board;
+  `solve testdata/hard-p0.xsb` → `UUddLLrruuLrddlluUruurDuuulDDrdDllddrrUUUUlDrdddlluuRuuuurDD`
+  rc=0; `time solve hard-p5` → `real 0m0.077s`; replay unfiltered-p0 →
+  `solved`; the 20-fixture loop (first ten of each Boxoban set, solve +
+  replay each) → 20 × `solved` (GOAL outcome 2); `solve dead.xsb` →
+  `no solution` rc=1; `solve wiki.xsb` → `R`; bad files from solve and
+  play alike: `empty.xsb: no levels`, `openclose.xsb: level 1: not
+  closed by walls`, `counts.xsb: level 1: 1 boxes, 2 goals`, all rc=1.
+  New TRY-IT covers all four "Success looks like" outcomes (steps 2–13
+  = 1, 14–16 = 2, 17 = 3, 18 = 4) and ends with how to quit (step 20:
+  Esc → list, q → exit, shell answers).
+  README/CHANGELOG verified accurate, unchanged (README: install from
+  Releases or source first, then every GOAL.md feature — solve/play/h/
+  --file/--level/--version/--headless, keys, progress path, error
+  contract; CHANGELOG `## [0.2.0]` stands: `git tag -l 'v*'` is empty).
+  Workflows: ci.yml + release.yml parse (python3 yaml.safe_load;
+  actionlint not installed); every CI step run locally on this tree:
+  `gofmt -l .` empty, `go build ./...`/`go vet ./...` pass, `go test
+  ./... -count=1` all ok, `./verify.sh` → `verify: OK`, headless block
+  (4/4 pass), solver block (4 × `solved`). Release steps simulated with
+  v0.2.0 (no tag created): tag matches `var version = "0.2.0"` in
+  main.go; `GOOS=linux GOARCH=amd64 go build -ldflags "-X
+  main.version=0.2.0" -o qwenban-linux-amd64 .` → `--version` prints
+  `qwenban 0.2.0`; awk CHANGELOG extraction → notes.md 31 lines (the
+  0.2.0 section, 7 bullets), non-empty. `gh release create` not run
+  (needs the real tag/repo; pushing v0.2.0 is a person's action).
+  Fresh-clone proof of the README (exactly): `CLONE=$(mktemp -d) &&
+  git clone . "$CLONE"` → `Cloning into '/tmp/opencode/qb-fresh-clone-
+  zfcz'... done.`; in the clone `go build -o qwenban .` → `build: OK`;
+  `./qwenban --version` → `qwenban 0.2.0`; `./qwenban --headless
+  --level 1 --moves 'UUUUdddrUUUURdrUlULLLdR' | tail -1` → `solved`
+  rc=0; TUI from the clone: `printf 'wait Boxoban\nkey Enter\nwait
+  Level 1/100\nkey Escape\nkey q\nended\n' | openloop play --size
+  100x40 -- ./qwenban` → `play: 6 steps passed`, rc=0 (clone removed
+  after). Suggested tag for the person: **v0.2.0** (release.yml then
+  builds `qwenban-linux-amd64` and publishes it with the CHANGELOG
+  0.2.0 section as the notes).
