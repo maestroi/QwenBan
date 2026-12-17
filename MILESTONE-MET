@@ -1,5 +1,0 @@
-check: ./verify.sh | grep -q "verify: OK"
-$ ./verify.sh
-verify: go build ./...
-verify: go vet ./... ; go test ./... -> ok qwenban/game, ok qwenban/levels
-verify: OK   (exit 0; verify.sh byte-identical to 9021432)
