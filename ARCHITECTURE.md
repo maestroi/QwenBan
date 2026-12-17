@@ -16,7 +16,7 @@ func ParseLevel(text string) (Level, error)
 func DirFromLetter(c byte) (Dir, bool) // 'l u r d', upper = push
 func NewState(l Level) *State
 func (s *State) Move(d Dir) bool   // false = blocked, no move counted
-func (s *State) Undo() bool; func (s *State) Restart() // via NewState
+func (s *State) Undo() bool // restart: the tui does st = game.NewState(lv)
 func (s *State) Solved() bool; func (s *State) Rows() []string
 func (s *State) Moves() int; func (s *State) Pushes() int
 // levels (depends on game)

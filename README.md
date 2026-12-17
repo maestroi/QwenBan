@@ -61,6 +61,8 @@ In a level:
 | Esc | back to the level list |
 | q | quit |
 
+Both `u` and `r` keep working after the level is solved.
+
 The status line reads `Level N/100  moves M  pushes P`; when every box
 is on a goal it reads `Solved in M moves, P pushes. Enter: next level`.
 The board uses the standard Sokoban characters: `#` wall, `@` player,
