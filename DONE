@@ -1,0 +1,30 @@
+# DONE — qwenban 0.2.0 goal met
+
+PLAN.md has no unchecked or blocked items; every check passes; every GOAL.md
+success criterion and ACCEPTANCE.md milestone is proven.
+
+## Run by the lead 2026-12-17 (each once)
+- `./verify.sh` → `verify: OK` (rc=0): root build, `go build ./...`, `go vet ./...`,
+  `go test ./...` (game, levels, progress, sokfile, solver all ok), gofmt clean.
+- Fast-keys re-check (plan item 2): `go build -o qwenban . && printf 'wait Boxoban\nkey Enter\nwait Level 1/100\ntype wwww\nwait moves 4\nkey Escape\ntype q\nended\n' | /home/openloop/.local/bin/openloop play --size 100x40 -- ./qwenban` → `play: 8 steps passed` (rc=0): four fast `w` all land (`moves 4`).
+- Devops docs check (plan item 3): `test -s README.md && test -s CHANGELOG.md && sh -c 'g=$(git log -1 --format=%H -- GOAL.md); t=$(git log -1 --format=%H -- TRY-IT.md); test -n "$t" && { test -z "$g" || git merge-base --is-ancestor "$g" "$t"; }'` → rc=0.
+
+## Recorded by the loop (18 pass; the DONE gate re-runs them all)
+`sh checks/m1.sh`…`m8.sh` and `sh checks/g2m1.sh`…`g2m8.sh` — all pass (latest
+recorded at c7d3c2e; only docs commits since, code unchanged). They prove:
+old game intact (M1/g2m1); embedded levels diff row-for-row against the pinned
+Boxoban reference (m2); solve prints `l u r d` and replays `solved`, unsolvable
+file gives `no solution` exit 1 (M2/g2m2); first ten hard puzzles solve in
+seconds and replay `solved` (M3/g2m3, 20 fixtures × `solved` in NOTES); hint
+`h` names the solver's push and marks the box, dead position says
+`no solution from here: u undo, r restart` (M4/g2m4); `play` on wiki/eight/
+Boxoban files works (M5/g2m5); progress `✓  best N moves` survives restart
+under XDG_DATA_HOME and the default path (M6/g2m6); bad files give one-line
+errors from solve and play, no panic (M7/g2m7); release 0.2.0 proven locally:
+`--version` = 0.2.0, CHANGELOG `## [0.2.0]`, ci.yml/release.yml parse and run,
+README documents every feature (M8/g2m8).
+
+## GOAL.md "Success looks like"
+1 = m1–m8 + g2m1 re-run + verify.sh; 2 = g2m2/g2m3; 3 = g2m4; 4 = g2m5/g2m6.
+Release: pushing the `v*` tag is a person's action after the merge; the local
+release proof (g2m8) stands; suggested tag v0.2.0 recorded in TRY-IT/NOTES.
