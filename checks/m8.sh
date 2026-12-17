@@ -32,13 +32,14 @@ grep -q 'gh release create' "$REL" || fail "release.yml does not publish a relea
 grep -q 'CHANGELOG.md' "$REL" || fail "release.yml does not use the CHANGELOG as notes"
 echo "m8: release.yml builds linux amd64 on v* tags and publishes with CHANGELOG notes"
 
-# The goal ends at version 0.1.0: the tree carries it and a build (the
+# The tree carries the current version (0.2.0 since goal 2; goal 1's
+# 0.1.0 literal followed the tree at its release) and a build (the
 # release build overrides it from the tag) prints it.
 go build -o qwenban .
 out=$(./qwenban --version)
 case $out in
-*0.1.0*) ;;
-*) fail "--version printed '$out', want 0.1.0" ;;
+*0.2.0*) ;;
+*) fail "--version printed '$out', want 0.2.0" ;;
 esac
 echo "m8: go build -o qwenban . -> ./qwenban --version = $out"
 

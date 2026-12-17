@@ -87,6 +87,76 @@ func ParseLevel(text string) (Level, error) {
 	return l, nil
 }
 
+// IsWall reports whether cell i (y*W+x) is a wall.
+func (l Level) IsWall(i int) bool { return l.walls[i] }
+
+// IsGoal reports whether cell i is a goal.
+func (l Level) IsGoal(i int) bool { return l.goals[i] }
+
+// Player returns the player's starting cell.
+func (l Level) Player() int { return l.player }
+
+// BoxCount returns how many boxes the level starts with.
+func (l Level) BoxCount() int {
+	n := 0
+	for _, b := range l.boxes {
+		if b {
+			n++
+		}
+	}
+	return n
+}
+
+// GoalCount returns how many goals the level has.
+func (l Level) GoalCount() int {
+	n := 0
+	for _, g := range l.goals {
+		if g {
+			n++
+		}
+	}
+	return n
+}
+
+// Boxes returns the box cells in ascending order.
+func (l Level) Boxes() []int {
+	var out []int
+	for i, b := range l.boxes {
+		if b {
+			out = append(out, i)
+		}
+	}
+	return out
+}
+
+// Closed reports whether the level is closed by walls: walking from the
+// player over floors and goals (the square outside the board counts as
+// open) never leaves the board. A level that is not closed lets the
+// player reach its border.
+func (l Level) Closed() bool {
+	seen := make([]bool, l.W*l.H)
+	stack := []int{l.player}
+	seen[l.player] = true
+	for len(stack) > 0 {
+		i := stack[len(stack)-1]
+		stack = stack[:len(stack)-1]
+		y, x := i/l.W, i%l.W
+		for _, d := range [4][2]int{{-1, 0}, {1, 0}, {0, -1}, {0, 1}} {
+			ny, nx := y+d[0], x+d[1]
+			if ny < 0 || ny >= l.H || nx < 0 || nx >= l.W {
+				return false // walked off the board: not closed
+			}
+			j := ny*l.W + nx
+			if l.walls[j] || seen[j] {
+				continue
+			}
+			seen[j] = true
+			stack = append(stack, j)
+		}
+	}
+	return true
+}
+
 // State is one play of a level: box positions, player position, the move
 // and push counters and the undo history.
 type State struct {
@@ -218,6 +288,20 @@ func (s *State) Moves() int { return s.moves }
 
 // Pushes returns how many pushes have been counted since the level started.
 func (s *State) Pushes() int { return s.pushes }
+
+// Boxes returns the current box cells in ascending order.
+func (s *State) Boxes() []int {
+	var out []int
+	for i, b := range s.boxes {
+		if b {
+			out = append(out, i)
+		}
+	}
+	return out
+}
+
+// Player returns the player's current cell.
+func (s *State) Player() int { return s.player }
 
 // DirFromLetter maps a Sokoban solution letter to a direction. Both cases
 // are accepted ('l' and 'L' both mean left; upper case only marks that the

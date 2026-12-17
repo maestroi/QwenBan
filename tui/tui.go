@@ -1,6 +1,7 @@
 // Package tui draws and drives qwenban in a terminal: the level list,
-// the board with its status line, raw mode, the alternate screen and
-// redraws on resize. All game rules live in qwenban/game.
+// the board with its status line, the hint key, raw mode, the alternate
+// screen and redraws on resize. All game rules live in qwenban/game;
+// the hint search in qwenban/solver; progress in qwenban/progress.
 package tui
 
 import (
@@ -14,10 +15,15 @@ import (
 
 	"qwenban/game"
 	"qwenban/levels"
+	"qwenban/progress"
+	"qwenban/solver"
 )
 
-const keyLine = "arrows/WASD move  u undo  r restart  Esc list  q quit"
+const keyLine = "arrows/WASD move  u undo  r restart  Esc list  q quit  h hint"
 const listKeyLine = "up/down/W/S move  Enter start  q quit"
+
+// dirWords names the directions in hint lines.
+var dirWords = [4]string{"up", "down", "left", "right"}
 
 // keyEvent is one decoded key press.
 type keyEvent int
@@ -33,6 +39,7 @@ const (
 	kQuit
 	kUndo
 	kRestart
+	kHint
 	kOther
 )
 
@@ -45,6 +52,23 @@ const (
 	actionNext         // from a solved level: the next level
 )
 
+// source is where the levels come from: the built-in set or one file,
+// with the progress store that belongs to it (nil: no keeping).
+type source struct {
+	count int
+	title string
+	get   func(n int) (game.Level, error)
+	prog  *progress.Store
+}
+
+// hint is what the h key found: the box to push next (or the dead
+// position line when the level cannot be solved from here).
+type hint struct {
+	box  int      // the box cell to push, -1 when none is marked
+	dir  game.Dir // the push direction
+	dead bool     // no solution from the current position
+}
+
 type app struct {
 	out      *os.File
 	oldState *term.State
@@ -56,8 +80,44 @@ type app struct {
 // 1-levels.Count opens that level directly. It returns when the user
 // quits, having restored the terminal exactly as it was found.
 func Run(startLevel int) error {
-	if startLevel < 0 || startLevel > levels.Count {
-		return fmt.Errorf("level %d out of range 1-%d", startLevel, levels.Count)
+	return run(source{
+		count: levels.Count,
+		title: "qwenban — Boxoban levels 1-100",
+		get:   levels.Get,
+		prog:  openBuiltInProgress(),
+	}, startLevel)
+}
+
+// RunFile plays the levels of one file, titled by its name. startLevel
+// 0 opens the list; 1-len(lvs) opens that level directly.
+func RunFile(lvs []game.Level, title string, prog *progress.Store, startLevel int) error {
+	return run(source{
+		count: len(lvs),
+		title: title,
+		get: func(n int) (game.Level, error) {
+			if n < 1 || n > len(lvs) {
+				return game.Level{}, fmt.Errorf("level %d out of range 1-%d", n, len(lvs))
+			}
+			return lvs[n-1], nil
+		},
+		prog: prog,
+	}, startLevel)
+}
+
+// openBuiltInProgress loads the progress of the built-in set; when the
+// store cannot be opened the game still plays, without marks.
+func openBuiltInProgress() *progress.Store {
+	prog, err := progress.Open("boxoban000")
+	if err != nil {
+		return nil
+	}
+	return prog
+}
+
+// run is the game loop over one source.
+func run(src source, startLevel int) error {
+	if startLevel < 0 || startLevel > src.count {
+		return fmt.Errorf("level %d out of range 1-%d", startLevel, src.count)
 	}
 	fd := int(os.Stdin.Fd())
 	old, err := term.MakeRaw(fd)
@@ -100,7 +160,7 @@ func Run(startLevel int) error {
 	list := startLevel == 0
 	for {
 		if list {
-			act, s := a.runList(sel, keys, resize)
+			act, s := a.runList(src, sel, keys, resize)
 			sel = s
 			if act == actionQuit {
 				return nil
@@ -108,7 +168,7 @@ func Run(startLevel int) error {
 			list = false
 			continue
 		}
-		act, n := a.runLevel(sel, keys, resize)
+		act, n := a.runLevel(src, sel, keys, resize)
 		sel = n
 		switch act {
 		case actionQuit:
@@ -116,9 +176,9 @@ func Run(startLevel int) error {
 		case actionList:
 			list = true
 		case actionNext:
-			if n > levels.Count {
+			if n > src.count {
 				list = true
-				sel = levels.Count
+				sel = src.count
 			}
 		}
 	}
@@ -126,8 +186,8 @@ func Run(startLevel int) error {
 
 // runList shows the levels around the selection and returns the action
 // and the selection.
-func (a *app) runList(sel int, keys <-chan []byte, resize <-chan os.Signal) (action, int) {
-	a.drawList(sel)
+func (a *app) runList(src source, sel int, keys <-chan []byte, resize <-chan os.Signal) (action, int) {
+	a.drawList(src, sel)
 	for {
 		ev, ok := a.nextEvent(keys, resize)
 		if !ok {
@@ -142,27 +202,29 @@ func (a *app) runList(sel int, keys <-chan []byte, resize <-chan os.Signal) (act
 			if ev == kUp && sel > 1 {
 				sel--
 			}
-			a.drawList(sel)
+			a.drawList(src, sel)
 		case kDown:
-			if sel < levels.Count {
+			if sel < src.count {
 				sel++
 			}
-			a.drawList(sel)
+			a.drawList(src, sel)
 		}
 	}
 }
 
 // runLevel plays one level and returns the action and the level to go to.
-func (a *app) runLevel(n int, keys <-chan []byte, resize <-chan os.Signal) (action, int) {
-	if n < 1 || n > levels.Count {
+func (a *app) runLevel(src source, n int, keys <-chan []byte, resize <-chan os.Signal) (action, int) {
+	if n < 1 || n > src.count {
 		return actionQuit, n
 	}
-	lv, err := levels.Get(n)
+	lv, err := src.get(n)
 	if err != nil {
 		return actionQuit, n
 	}
 	st := game.NewState(lv)
-	a.drawLevel(n, st)
+	h := hint{box: -1}
+	wasSolved := false
+	a.drawLevel(src, lv, n, st, h)
 	for {
 		ev, ok := a.nextEvent(keys, resize)
 		if !ok {
@@ -179,59 +241,104 @@ func (a *app) runLevel(n int, keys <-chan []byte, resize <-chan os.Signal) (acti
 			}
 		case kUndo:
 			st.Undo()
-			a.drawLevel(n, st)
+			h = hint{box: -1}
+			a.drawLevel(src, lv, n, st, h)
 		case kRestart:
 			st = game.NewState(lv)
-			a.drawLevel(n, st)
+			wasSolved = false
+			h = hint{box: -1}
+			a.drawLevel(src, lv, n, st, h)
 		case kUp:
-			a.move(n, st, game.Up)
+			a.move(src, lv, n, st, &h, &wasSolved, game.Up)
 		case kDown:
-			a.move(n, st, game.Down)
+			a.move(src, lv, n, st, &h, &wasSolved, game.Down)
 		case kLeft:
-			a.move(n, st, game.Left)
+			a.move(src, lv, n, st, &h, &wasSolved, game.Left)
 		case kRight:
-			a.move(n, st, game.Right)
+			a.move(src, lv, n, st, &h, &wasSolved, game.Right)
+		case kHint:
+			if !st.Solved() {
+				box, dir, ok := solver.FirstPush(lv, st.Boxes(), st.Player())
+				if ok {
+					h = hint{box: box, dir: dir}
+				} else {
+					h = hint{box: -1, dead: true}
+				}
+			}
+			a.drawLevel(src, lv, n, st, h)
 		case kResize:
-			a.drawLevel(n, st)
+			a.drawLevel(src, lv, n, st, h)
 		}
 	}
 }
 
-// move makes one move and redraws.
-func (a *app) move(n int, st *game.State, d game.Dir) {
+// move makes one move, clears the hint and records the progress when
+// the move solved the level.
+func (a *app) move(src source, lv game.Level, n int, st *game.State, h *hint, wasSolved *bool, d game.Dir) {
 	st.Move(d) // a blocked move changes nothing
-	a.drawLevel(n, st)
+	*h = hint{box: -1}
+	if st.Solved() && !*wasSolved {
+		*wasSolved = true
+		if src.prog != nil && src.prog.Record(n, progress.Best{Moves: st.Moves(), Pushes: st.Pushes()}) {
+			_ = src.prog.Save()
+		}
+	}
+	a.drawLevel(src, lv, n, st, *h)
 }
 
-// drawList redraws the level list around the selection.
-func (a *app) drawList(sel int) {
+// drawList redraws the level list around the selection, marking the
+// solved levels with their best result.
+func (a *app) drawList(src source, sel int) {
 	const win = 15
 	start := sel - win/2
 	if start < 1 {
 		start = 1
 	}
-	if start > levels.Count-win+1 {
-		start = levels.Count - win + 1
+	if start > src.count-win+1 {
+		start = src.count - win + 1
 	}
-	lines := []string{"", "qwenban — Boxoban levels 1-100", listKeyLine, ""}
-	for i := start; i < start+win && i <= levels.Count; i++ {
+	if start < 1 {
+		start = 1
+	}
+	lines := []string{"", src.title, listKeyLine, ""}
+	for i := start; i < start+win && i <= src.count; i++ {
 		mark := "  "
 		if i == sel {
 			mark = "> "
 		}
-		lines = append(lines, fmt.Sprintf("%s%3d", mark, i))
+		line := fmt.Sprintf("%s%3d", mark, i)
+		if src.prog != nil {
+			if best, ok := src.prog.Best(i); ok {
+				line += fmt.Sprintf("  ✓  best %d moves", best.Moves)
+			}
+		}
+		lines = append(lines, line)
 	}
 	a.frame(lines)
 }
 
-// drawLevel redraws the board with its status and key lines.
-func (a *app) drawLevel(n int, st *game.State) {
-	status := fmt.Sprintf("Level %d/%d  moves %d  pushes %d", n, levels.Count, st.Moves(), st.Pushes())
-	if st.Solved() {
+// drawLevel redraws the board with its status and key lines; the hinted
+// box is marked H on the board and named in the status line.
+func (a *app) drawLevel(src source, lv game.Level, n int, st *game.State, h hint) {
+	rows := st.Rows()
+	if h.box >= 0 {
+		y, x := h.box/lv.W, h.box%lv.W
+		r := []byte(rows[y])
+		r[x] = 'H'
+		rows[y] = string(r)
+	}
+	status := fmt.Sprintf("Level %d/%d  moves %d  pushes %d", n, src.count, st.Moves(), st.Pushes())
+	switch {
+	case st.Solved():
 		status = fmt.Sprintf("Solved in %d moves, %d pushes. Enter: next level", st.Moves(), st.Pushes())
+	case h.dead:
+		status = "no solution from here: u undo, r restart"
+	case h.box >= 0:
+		row, col := h.box/lv.W+1, h.box%lv.W+1
+		status = fmt.Sprintf("hint: push the box at row %d, column %d %s", row, col, dirWords[h.dir])
 	}
 	lines := []string{""}
-	lines = append(lines, st.Rows()...)
+	lines = append(lines, rows...)
 	lines = append(lines, "", status, keyLine)
 	a.frame(lines)
 }
@@ -329,6 +436,8 @@ func parseChunk(pending, chunk []byte) ([]keyEvent, []byte) {
 			events = append(events, kUndo)
 		case 'r', 'R':
 			events = append(events, kRestart)
+		case 'h', 'H':
+			events = append(events, kHint)
 		case 'w', 'W':
 			events = append(events, kUp)
 		case 's', 'S':
