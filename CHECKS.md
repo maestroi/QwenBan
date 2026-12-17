@@ -8,3 +8,14 @@
 - **m6** (M6): `sh checks/m6.sh`
 - **m7** (M7): `sh checks/m7.sh`
 - **m8** (flicker): `sh checks/m8.sh`
+
+Solver goal (ACCEPTANCE.md M1-M8 of the 0.2.0 goal):
+
+- **s1** (M1): `sh checks/s1.sh`
+- **s2** (M2): `sh checks/s2.sh`
+- **s3** (M3): `sh checks/s3.sh`
+- **s4** (M4): `sh checks/s4.sh`
+- **s5** (M5): `sh checks/s5.sh`
+- **s6** (M6): `sh checks/s6.sh`
+- **s7** (M7): `sh checks/s7.sh`
+- **s8** (M8): `sh checks/s8.sh`

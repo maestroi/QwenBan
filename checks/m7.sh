@@ -2,8 +2,9 @@
 # M7: CI, release and docs: workflow files exist and cover build/vet/
 # test/gofmt/headless, a v* release workflow exists, the binary is not
 # committed, gofmt is clean, verify.sh passes, --version prints the
-# goal's version 0.1.0, README covers install/keys/headless/source/
-# licence, an Apache-2.0 LICENSE sits next to the levels.
+# goal's version (0.1.0 then, 0.2.0 since the solver goal), README
+# covers install/keys/headless/source/licence, an Apache-2.0 LICENSE
+# sits next to the levels.
 cd "$(dirname "$0")/.." || exit 1
 status=0
 
@@ -25,7 +26,7 @@ out=$(gofmt -l .)
 go build -o qwenban . || exit 1
 v=$(./qwenban --version)
 rm -f qwenban
-[ "$v" = "qwenban 0.1.0" ] || { echo "m7: version is $v, want qwenban 0.1.0"; status=1; }
+[ "$v" = "qwenban 0.2.0" ] || { echo "m7: version is $v, want qwenban 0.2.0"; status=1; }
 
 grep -q 'go build' .github/workflows/*.yml || { echo "m7: workflow missing go build"; status=1; }
 grep -q 'go vet' .github/workflows/*.yml || { echo "m7: workflow missing go vet"; status=1; }

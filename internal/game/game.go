@@ -41,15 +41,18 @@ type step struct {
 // State is one play of one level.
 type State struct {
 	rows    []string // the level as given to New, for Restart
-	walls   [16][16]bool
-	goals   [16][16]bool
-	boxes   [16][16]bool
+	walls   [maxDim][maxDim]bool
+	goals   [maxDim][maxDim]bool
+	boxes   [maxDim][maxDim]bool
 	w, h    int // board is h rows of w columns
 	player  point
 	moves   int
 	pushes  int
 	history []step
 }
+
+// maxDim is the largest board the game supports, in rows and columns.
+const maxDim = 64
 
 // New builds the state for a level given as its rows in Boxoban
 // characters: # wall, @ player, + player on goal, $ box, * box on goal,
@@ -58,12 +61,12 @@ type State struct {
 // out.
 func New(rows []string) *State {
 	s := &State{rows: rows, h: len(rows)}
-	if s.h == 0 || s.h > 16 {
-		panic("qwenban: level must have 1-16 rows")
+	if s.h == 0 || s.h > maxDim {
+		panic("qwenban: level must have 1-64 rows")
 	}
 	s.w = len(rows[0])
-	if s.w == 0 || s.w > 16 {
-		panic("qwenban: level rows must have 1-16 columns")
+	if s.w == 0 || s.w > maxDim {
+		panic("qwenban: level rows must have 1-64 columns")
 	}
 	for r, row := range rows {
 		if len(row) != s.w {
@@ -197,4 +200,31 @@ func (s *State) Render() []string {
 
 func (s *State) inside(r, c int) bool {
 	return r >= 0 && r < s.h && c >= 0 && c < s.w
+}
+
+// Board is one Sokoban board as flat slices, indexed r*W+c: the walls,
+// the goals, the boxes where they stand now and the player's square.
+// It is the solver's view of a position.
+type Board struct {
+	W, H   int
+	Walls  []bool
+	Goals  []bool
+	Boxes  []bool
+	Player int // r*W+c of the player
+}
+
+// Board returns the level's walls and goals and the boxes and player
+// as they stand now, in the flat form the solver works on.
+func (s *State) Board() Board {
+	n := s.w * s.h
+	b := Board{W: s.w, H: s.h, Walls: make([]bool, n), Goals: make([]bool, n), Boxes: make([]bool, n), Player: s.player.r*s.w + s.player.c}
+	for r := 0; r < s.h; r++ {
+		for c := 0; c < s.w; c++ {
+			i := r*s.w + c
+			b.Walls[i] = s.walls[r][c]
+			b.Goals[i] = s.goals[r][c]
+			b.Boxes[i] = s.boxes[r][c]
+		}
+	}
+	return b
 }

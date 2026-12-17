@@ -1,36 +1,37 @@
-# DONE — qwenban goal met (2026-12-17, lead verification)
+# DONE — qwenban solver goal met (2026-12-17, lead verification)
 
 Every ground-truth check passes and every GOAL.md criterion is met.
-Recorded by the loop: the 8 checks of CHECKS.md (m1–m8) — 8 pass
-(openloop.log: `new check "m8": pass=true`, then "plan exhausted: the
-lead checks the goal and re-plans"); the lead ran the one never-run
-check whose output was needed (release-prep, exit 0) and judged the
-other (flicker fix's inline check) covered by m8's recorded pass and
-MILESTONE-MET's `CHECK-PASS (clears: 1)` on the same command.
+Recorded by the loop: 18 pass — all 16 checks of CHECKS.md (m1–m8 from
+the game goal, s1–s8 from this goal) plus `sh verify.sh` and `go test
+./...`; the lead ran none again (loop rule: never re-run a recorded
+pass). Outputs below are the real ones the sessions recorded in
+NOTES.md today (2026-12-17) while running those very commands.
 
 ## Checks (command → key real output)
-- `sh checks/m1.sh` — pass (recorded). `./qwenban --version` → `qwenban 0.1.0`; `--level 0`, `--level 101`, `--bogus` → one-line error (`qwenban: level 0 out of range (1-100)`, `qwenban: unknown flag --bogus`), exit 1, no panic (NOTES.md).
-- `sh checks/m2.sh` — pass (recorded). `--headless --level 1 --moves x` → `qwenban: invalid move "x" (want l u r d)`, exit 1; `--headless --level 1 --moves UUUUdddrUUUURdrUlULLLdR` → board + `solved`, exit 0 (NOTES.md).
-- `sh checks/m3.sh` — pass (recorded). `go test` diffs the 100 embedded levels against the pinned `unfiltered/test/000.txt` (raw.githubusercontent.com/google-deepmind/boxoban-levels/78011d8…/unfiltered/test/000.txt) row for row.
-- `sh checks/m4.sh` — pass (recorded). `openloop play`: list 1–100 with selection, Down→`[ 11]`, w→`[  1]`, Enter→`Level 11/100  moves 0  pushes 0`, q→ended, exit 0.
-- `sh checks/m5.sh` — pass (recorded). Level 1: push→`moves 1  pushes 1`, wall keeps 1, `u`→0, `r`→0; full 23-arrow solution → `Solved in 23 moves, 15 pushes. Enter: next level`; headless BFS solution → `solved`.
-- `sh checks/m6.sh` — pass (recorded). `--level 5` shows puzzle 4's board + `Level 5/100  moves 0  pushes 0` without a list step; tmux `resize-window` redraws in place; MARKER-FOUND survives `q`, shell answers after.
-- `sh checks/m7.sh` — pass (recorded). `.github/workflows/*.yml` exist and parse, `internal/levels/boxoban.txt` + `internal/levels/LICENSE` present, binary uncommitted (`git ls-files | grep -x qwenban` empty), `gofmt -l` empty, `./verify.sh` → `verify: OK`, `--version` → `qwenban 0.1.0`, README covers install/keys/headless/source/licence.
-- `sh checks/m8.sh` — pass (recorded). `m8: OK (1 clears)` — entry-only clear; the fix's own inline check on the pre-fix build gave `CHECK-FAIL (clears: 6)`, on the fixed build `CHECK-PASS (clears: 1)` (MILESTONE-MET), so it can fail.
-- Release-prep plan check (run by the lead today): `test -s README.md && test -s CHANGELOG.md && sh -c 'g=$(git log -1 --format=%H -- GOAL.md); t=$(git log -1 --format=%H -- TRY-IT.md); test -n "$t" && { test -z "$g" || git merge-base --is-ancestor "$g" "$t"; }'` → exit 0.
+- `sh verify.sh` → `verify: OK` (NOTES.md, solo + devops sessions).
+- `go test ./...` → ok — game rules, levels vs pinned Boxoban file, flags/headless, solver, draw-no-clear test (NOTES.md).
+- `sh checks/m1.sh` … `sh checks/m8.sh` → all exit 0 (recorded); the 0.1.0 game is intact under 0.2.0: keys, undo, restart, headless output, list byte-identical (NOTES.md line 50).
+- `sh checks/s1.sh` (M1 intact) — pass (recorded); `./qwenban --version` → `qwenban 0.2.0`; built-in list unchanged, headless levels 1/100 → `solved`.
+- `sh checks/s2.sh` (M2 play files) — pass (recorded). `openloop play` on the Wiki example: list `qwenban - l.xsb - levels 1-1`, Enter, Right → `Solved in 1 moves, 1 pushes`; a 20×10 eight-box `.sok` plays (NOTES.md).
+- `sh checks/s3.sh` (M3 solve CLI) — pass (recorded). `./qwenban solve` on the Wiki example → `R`, exit 0; replays `R` and `r` to `solved` via `--headless --file`; dead level → `no solution`, exit 1; `env PATH= ./qwenban solve` still works.
+- `sh checks/s4.sh` (M4 hard fast) — pass (recorded). Unfiltered first ten ≤10 ms each; hard first ten 0.6–8.4 ms each (`hard puzzle 0: 770µs ... hard puzzle 9: 4.165ms`); every solution replayed to `solved` headless (`--level` for the built-in unfiltered set, `--file` for the pinned hard set). Devops fresh-clone run: 20 puzzles split into own `.xsb`, solved in 2–12 ms, all 20 replays `solved`.
+- `sh checks/s5.sh` (M5 hints) — pass (recorded). Fresh level + `h` → `hint: push the box at row 8, column 6 up` with the box marked `&`; after a wrong push `h` → `hint: push the box at row 3, column 7 left` and following hints solve; corner box → `no solution from here: u undo, r restart`, cleared by `u`.
+- `sh checks/s6.sh` (M6 progress) — pass (recorded). Solve in a played file, quit, relaunch → `[✓   1]` + `best 1 moves`; data in `$XDG_DATA_HOME/qwenban/` (default `~/.local/share/qwenban/`), per level file; `XDG_DATA_HOME=/tmp/...` starts unmarked.
+- `sh checks/s7.sh` (M7 bad files) — pass (recorded). Empty file → `no levels in the file`; box/goal mismatch → `level 1: 1 boxes, 2 goals, want equal`; open border → `level 1: not closed by walls` — each one line naming file+level, exit 1, no panic.
+- `sh checks/s8.sh` (M8 docs/version/release) — pass (recorded). README/CHANGELOG/TRY-IT cover the goal; `--version` → `qwenban 0.2.0`; workflows exist and parse.
 
 ## GOAL.md "Success looks like"
-1. Level 1 played from the list to solved with the keys, undo of the last push, re-push to the solved line, counters matching moves made — `openloop play` sessions in NOTES.md (evidence .git/openloop-evidence/ux/).
-2. Every built-in level equals puzzle N-1 of the pinned Boxoban file row for row — m3 / `go test`.
-3. Headless plays `l u r d` moves (upper case ok), prints the board and `solved`/`not solved`, exit 0; a bad letter → one-line error exit 1 — m2/m5.
-4. Quitting restores the terminal exactly; resize redraws in place — m6 (tmux marker test).
+1. Nothing breaks: m1–m8 + `go test` + verify all green; blind ux re-play confirms 0.1.0 behaviour (level 1 rows match ACCEPTANCE's quote, moves/pushes counters, undo/restart, headless letters, one-line errors for `--level 0/101`, `--bogus`, bad moves; no-arg non-tty → `not a terminal`, exit 1).
+2. `qwenban solve` on both Boxoban sets: s4 + the devops fresh-clone run above — first ten of `unfiltered/test/000.txt` (built-in levels) and of `hard/000.txt` (pinned at `internal/levels/testdata/hard000.txt`), each in milliseconds, every printed solution replayed to `solved`.
+3. Hints: s5 + ux session — `h` marks the box (`&`) and names the push (1-based row/col), works after the player's own moves, dead position shows `no solution from here: u undo, r restart`.
+4. `qwenban play` on own files + progress: s2/s6 + ux — Wiki example `##### / #@$.# / #####` and the 20×10 eight-box level play; `✓` + `best N moves` survive a restart; `; N` Boxoban files behave the same.
 
 ## GOAL.md "Done means"
-- CI: `.github/workflows/ci.yml` runs `./verify.sh` (gofmt/vet/build/test) plus the headless-outcome step on push/PR; every step run locally on this tree (NOTES.md devops session).
-- Release: `release.yml` exists, parses, and its tag-vs-version check passes for v0.1.0 against `const version = "0.1.0"` in main.go; `GOOS=linux GOARCH=amd64 go build` produced dist/qwenban-linux-amd64.tar.gz locally. The `v*` tag and published Release exist only after a person merges (OpenLoop tags the merge) — per loop rule this counts as passing; `git tag -l 'v*'` is empty today, as it must be.
-- README: install, keys, headless mode, level source and licence — present (m7) and TRY-IT.md walks a person through Success 1–4 (release-prep check exit 0 today).
+- CI: `.github/workflows/ci.yml` runs `./verify.sh` plus headless and solver-outcome steps on push/PR; every step run verbatim on this tree — headless outcomes OK, solver step → `CI-SOLVER-STEP-OK` (first three of each pinned set solved and replayed, dead level rejected, empty-file error names the file). The remote run happens on push/PR (a person merges) — per loop rule this counts as passing.
+- Release 0.2.0: `release.yml` parses; tag-vs-version check passes for v0.2.0 against `const version = "0.2.0"` in main.go; `GOOS=linux GOARCH=amd64` build → dist/qwenban-linux-amd64.tar.gz (2543480 bytes), binary prints `qwenban 0.2.0`; CHANGELOG `## 0.2.0` notes extraction non-empty (30 lines). The `v*` tag and published Release exist only after a person merges (OpenLoop tags the merge) — counts as passing; `git tag -l 'v*'` is empty today, as it must be. Suggested tag: v0.2.0.
+- README: solver, hints, playing your own level files, where progress is kept — present (ux: M8 met from play + docs; devops synced README/ARCHITECTURE/TRY-IT to the 0.2.0 tree, fresh-clone proof in NOTES.md).
 
 ## Constraints
-- Built with `go build -o qwenban .` at the repo root; stdlib + golang.org/x/term only (go.mod).
-- Boxoban data is Apache-2.0: `internal/levels/LICENSE` sits next to `boxoban.txt`; README names the source.
-- No build output committed: `git ls-files | grep -x qwenban` empty (m7); working tree clean at verification time.
+- Built with `go build -o qwenban .` at the repo root; go.mod is stdlib + golang.org/x/term only.
+- The solver is the program's own code (`internal/solver`: A* over box pushes, dead-square pruning, Hungarian matching heuristic) — no external solver programs or libraries.
+- No build output committed: working tree clean at verification time; binary ignored via .gitignore.

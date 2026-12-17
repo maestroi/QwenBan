@@ -1,10 +1,12 @@
 # DIRECTION.md
 
-**Focus:** the goal is met and DONE is created; the next session must only re-run the recorded checks under the DONE gate (`sh checks/m1.sh` … `sh checks/m8.sh`, plus the plan-level checks) and stop — no new increments.
-**Parked:** nothing: no unmet GOAL.md criterion or ACCEPTANCE.md milestone, no unchecked and no blocked `- [!]` items in PLAN.md; PLAN.md stays unchanged while every check passes.
-**Watch:** none — no area failed repeatedly; the one historical fault (full-screen clear per keypress) was fixed and re-verified twice (m8 `m8: OK (1 clears)`, raw-pty re-check 4 keys → 1 clear, 8 keys → 1 clear).
+**Focus:** the 0.2.0 solver goal is met and DONE is created; nothing is left to build. If the loop runs again, the only work is the DONE gate: re-run `sh verify.sh`, `go test ./...` and `sh checks/m1.sh` … `sh checks/s8.sh` (18 recorded pass today) and stop — no new increments. If a check regresses, file ONE `- [ ] fix:` item naming the failing command.
+**Parked:** `--help` usage line, solved-screen key line showing list keys, list hint omitting A/D (NOTES "later:") — polish with no GOAL.md break; do not start. Reverse mode, RLE levels, level editor, online downloads and optimal solutions are non-goals.
+**Watch:** none — no area failed repeatedly; goal 01's flicker fault stayed fixed (m8 green in this goal's runs, 1 entry-only clear).
 **Rulings:**
 - (2026-12-17) Release/tag: the `v*` tag and published GitHub Release exist only after a person merges (OpenLoop tags the merge), so the release criterion is proven locally — workflows exist and parse, tag-vs-version check passes for v0.1.0 against `const version = "0.1.0"`, linux/amd64 build succeeds (m7 + devops session). No plan item may require a tag, and none does.
-- (2026-12-17) The two never-run plan-level checks judge as passing: the release-prep check was run by the lead today (exit 0); the flicker fix's inline check covers the same behaviour as m8 (recorded pass) with a recorded `CHECK-PASS (clears: 1)` on the fixed build and `CHECK-FAIL (clears: 6)` on the old build (MILESTONE-MET) — no new items filed for either.
 - (2026-12-17) `--help` is an unknown flag under GOAL.md's rule (one-line error, exit 1), which the program does; a `--help` usage line is polish beyond the goal and is not planned.
-- (2026-12-17) PLAN.md left untouched (every check passes → change nothing); DONE created with each check's command and key real output; CHECKS.md and REFERENCES.md already existed and were kept as-is.
+- (2026-12-17) Release for this goal, 0.2.0: proven locally the same way — release.yml tag check passes for v0.2.0 against main.go, build + notes extraction verified (devops session); CI's push/PR run likewise (solver step run verbatim: `CI-SOLVER-STEP-OK`). Suggested tag v0.2.0; a person tags after merging.
+- (2026-12-17) Hard-set checks run offline: `hard/000.txt` is pinned at `internal/levels/testdata/hard000.txt` (fetched once from the REFERENCES.md URL); the unfiltered set is the built-in levels 1–100. s4 proves both sets from the pinned data.
+- (2026-12-17) m7 expects `qwenban 0.2.0`: GOAL.md ends this goal at 0.2.0, superseding the old ACCEPTANCE M1 text that quoted the 0.1.0 snapshot (M8/GOAL won; recorded in NOTES.md).
+- (2026-12-17) Goal met: 18 recorded checks pass, both plan items green, no unchecked/blocked items, no unmet GOAL.md criterion → DONE created with each check's command and key real output; PLAN.md, CHECKS.md and REFERENCES.md kept as-is.
