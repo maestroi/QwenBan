@@ -1,0 +1,45 @@
+name: Release
+on:
+  push:
+    tags:
+      - 'v*'
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.27'
+      - name: The tag matches the version in the tree
+        run: |
+          v="${GITHUB_REF_NAME#v}"
+          tree=$(sed -n 's/^var version = "\(.*\)"$/\1/p' main.go)
+          if [ "$tree" != "$v" ]; then
+            echo "tag $GITHUB_REF_NAME does not match the version in main.go ($tree)"
+            exit 1
+          fi
+      - name: Build the linux amd64 binary
+        env:
+          GOOS: linux
+          GOARCH: amd64
+        run: go build -ldflags "-X main.version=${GITHUB_REF_NAME#v}" -o qwenban-linux-amd64 .
+      - name: The binary prints the tag's version
+        run: |
+          out=$(./qwenban-linux-amd64 --version)
+          test "$out" = "qwenban ${GITHUB_REF_NAME#v}"
+      - name: Release notes from the CHANGELOG section
+        run: |
+          v="${GITHUB_REF_NAME#v}"
+          awk -v ver="$v" '
+            /^## / { p = (index($0, "[" ver "]") > 0); next }
+            p { print }
+          ' CHANGELOG.md > notes.md
+          test -s notes.md
+      - name: Publish the GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release create "$GITHUB_REF_NAME" qwenban-linux-amd64 --title "$GITHUB_REF_NAME" --notes-file notes.md
