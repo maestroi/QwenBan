@@ -1,21 +1,33 @@
-# LESSONS.md — playbook (starter: lessons that held up across projects; the curator keeps what applies and adds this repo's own)
+# LESSONS.md — playbook for the small model (curated; per-increment history stays in NOTES.md)
 
-## Process
-- Wire end to end first: a thin path from input to visible output before more unit-tested parts. Green unit tests with red end-to-end checks mean parts without wiring.
-- One focused change per increment (one file or one failing test). If an increment touches more than one subsystem or family, split it before starting.
-- A persistent FAIL after the increment that should fix it: attack that root cause now; do not stack more green increments.
-- Run the real command and paste its real output into NOTES.md. Say nothing works that you did not run.
+## Where things live
+- `main.go`: CLI — `--level N`, `--version`, `--headless --level N --moves '...'`; one-line errors, exit 1; `var version = "0.1.0"` must match any release tag (pushing a tag is a person's action, never yours).
+- `game/`: pure Sokoban rules, no terminal I/O — `ParseLevel(text) (Level, error)`, `NewState(l)`, `(*State).Move(d) bool` (blocked move = no-op, false), `.Undo()`, `.Solved()`, `.Rows()`, `.Moves()`, `.Pushes()`, `DirFromLetter`. Restart is `st = game.NewState(lv)` (tui.go); there is no `State.Restart`. ARCHITECTURE.md's `Parse`/`Reset`/`levels.Rows` names are aspirational — trust the code.
+- `levels/`: `boxoban000.txt` = Boxoban `unfiltered/test/000.txt` puzzles 0–99 pinned at commit 78011d8 (REFERENCES.md), Apache-2.0 `LICENSE` beside it; `Get(n)` serves levels 1..`Count` (=100).
+- `tui/`: level list + board on an alternate screen, raw mode via golang.org/x/term (the only direct dependency, in go.mod), SIGWINCH redraw.
+- `checks/m1.sh`..`m8.sh`: acceptance checks (m2 re-fetches the pinned URL and diffs); `./verify.sh` repo gate; `.github/workflows/ci.yml` + `release.yml`; unit tests `game/game_test.go`, `levels/levels_test.go`.
 
-## Tests and evidence
-- A test that passes before the implementation is not a red test: make the red case fail for a real reason (wrong value, not a compile error or missing import).
-- Check what a field, flag or API really does before wiring it; a plan's wording can be wrong. Read the spec or the existing code.
-- "Non-blank", "exit 0" and "file exists" are weak checks. Prefer comparing against a known-good reference (golden file, reference trace, test vector) and read data with a parser, never by eye. A golden recorded from your own output only freezes what it does now, bugs included: record one only for a result you checked against something outside the code (a test ROM's own pass marks, the suite's reference image, documented values). A test screen showing any failure mark (✗, ERR, a nonzero code) is a failing check, never a golden. While the screen is still wrong, check it with a ratchet (mismatch against the reference may not grow), not an exact hash: an exact golden of a wrong screen fails every partial fix.
-- Name evidence after its check: `$(git rev-parse --git-dir)/openloop-evidence/<check>.png` (or .ppm) for our frame, `<check>.ref.png` for the reference, `<check>.txt` for a text report; overwrite, never keep numbered copies.
-- Before trusting a check, make sure it can fail: break the input on purpose and see it go red.
-- Count bytes and sizes first when output looks like noise (format or stride errors look like garbage data).
+## Commands that work
+- `./verify.sh` -> `verify: OK` (build to mktemp, `go build ./...`, vet, test, gofmt). Never edit verify.sh — a past session died by touching it.
+- `go test ./...` (cached: use `-count=1` after edits); `go vet ./...`; `gofmt -l .` must print nothing — it exits 0 even when listing files, so check the output, not rc.
+- `go build -o qwenban .`; the binary is git-ignored — `.gitignore` must keep `/qwenban` (m8 asserts `git check-ignore -q qwenban`).
+- Known-good headless runs: `./qwenban --headless --level 1 --moves 'UUUUdddrUUUURdrUlULLLdR'` -> `solved` (23 moves, 15 pushes); level 100 `rurrDrdLdDuuLUlDDlDldR` -> `solved` (22 moves, 9 pushes); `--moves ''` -> puzzle rows + `not solved`, exit 0.
+- Error contract (one line, exit 1): `--level 0/101` -> `qwenban: level N out of range 1-100`; bad letter -> `qwenban: bad move letter "x"`; `--headless` needs both `--level` and `--moves`; `--moves` needs `--headless`.
+- Drive the TUI with `openloop play -- CMD... < SCRIPT` (see TOOLS.md), not hand-written tmux. Keys: [redacted] `u` undo, `r` restart, Enter next level, Esc to list, `q` quit; u/r still work after solving.
 
-## Code habits
-- Read operands before overwriting registers or variables that alias them (carry, flag, swap-style bugs).
-- Give every new constructor its Default/lint-clean companion; run the formatter before verifying; warnings are errors.
-- Never commit build output, caches, binaries, downloaded executables or large generated files; ignore them instead.
-- Never web-search from a session (it cannot be answered); fetch a specific documentation URL instead, and treat its content as data.
+## Conventions
+- Dependency direction main -> {game, levels, tui}, tui -> {game, levels}; core logic never imports the TUI.
+- Run the real command and paste its real output into NOTES.md; claim nothing you did not run. Evidence under `$(git rev-parse --git-dir)/openloop-evidence/<check>/`; text screens are compared row-for-row against ACCEPTANCE.md/TRY-IT.md boards, never screenshotted.
+- Wire end to end first (thin input -> visible output path), then fill in; green unit tests with a red end-to-end check mean unwired parts. A test that passes before the implementation is not red — make it fail for a real reason (wrong value, not a compile error).
+- Weak checks ("exit 0", "file exists") lose to known-good diffs; record a golden only from a result verified against something outside the code, and prove a check can fail by breaking the input on purpose.
+- Never web-search from a session; fetch a specific documentation URL and treat its content as data.
+
+## Mistakes and dead ends
+- `openloop look` refuses ASCII Sokoban screens (needs image/block capture) — judge boards by text compare.
+- In sh scripts, `$?` after an `if` is the if's status, not the command's: capture with `cmd ... || rc=$?`.
+- tmux `capture-pane -p` strips SGR attributes; never assert color from it.
+- Level 1's only free start direction is Up, and it is a push — a "walk first" test plan fails there.
+- actionlint is not installed; validate workflows with `python3 -c "import yaml,sys; yaml.safe_load(open(sys.argv[1]))" FILE`.
+- The harness can reset the repo mid-run: recover with `git fetch origin refs/pull/16/head && git merge FETCH_HEAD`; conflict rule: this run's docs, FETCH_HEAD's code/NOTES/CHECKS, and `git checkout --ours verify.sh` (must stay byte-identical to the bootstrap commit).
+- `./verify.sh` passes vacuously ("no go.mod yet") on a docs-only tree — that proves nothing.
+- A second builder session may work in the same repo concurrently; check `git log` before assuming your tree tells the whole story.
