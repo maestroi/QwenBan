@@ -1,0 +1,41 @@
+name: CI
+on:
+  push:
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.27'
+      - name: gofmt
+        run: |
+          out=$(gofmt -l .)
+          if [ -n "$out" ]; then
+            echo "gofmt: unformatted files:"
+            echo "$out"
+            exit 1
+          fi
+      - name: go vet
+        run: go vet ./...
+      - name: go build
+        run: go build -o qwenban .
+      - name: go test
+        run: go test ./...
+      - name: headless outcomes
+        run: |
+          ./qwenban --version
+          # level 1 with its Boxoban puzzle 0 solution ends solved
+          ./qwenban --headless --level 1 --moves UUUUdddrUUUURdrUlULLLdR | tail -1 | grep -qx solved
+          # level 100 with its puzzle 99 solution ends solved
+          ./qwenban --headless --level 100 --moves rurrDrdLdDuuLUlDDlDldR | tail -1 | grep -qx solved
+          # any other level prints the board and a result line, exit 0
+          ./qwenban --headless --level 50 --moves l | tail -1 | grep -Eq '^(solved|not solved)$'
+          # a non-move letter is a one-line error, exit 1
+          if ./qwenban --headless --level 1 --moves x 2>/dev/null; then
+            echo "bad move letter accepted"
+            exit 1
+          fi

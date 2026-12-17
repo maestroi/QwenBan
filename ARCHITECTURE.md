@@ -1,8 +1,8 @@
-# ARCHITECTURE — qwenban (no code yet; this is the target; stdlib + golang.org/x/term)
+# ARCHITECTURE — qwenban (stdlib + golang.org/x/term; as built)
 ## Packages
 - `.` (main.go): flags, alternate-screen UI, level list, key loop, redraw, terminal save/restore. Job: drive and draw.
 - `internal/game`: pure Sokoban rules — move/push/undo/restart, solved check, counters, board render (`# @ + $ * .`). No I/O, fully testable.
-- `internal/levels`: go:embed levels; parse Boxoban text; level N = puzzle N-1; ships `data/levels/boxoban.txt` + `LICENSE`.
+- `internal/levels`: go:embed levels; parse Boxoban text; level N = puzzle N-1; ships `internal/levels/boxoban.txt` + `LICENSE` (Apache-2.0), pinned copy in `testdata/000.txt`.
 
 ## Interfaces
 ```go
@@ -26,5 +26,5 @@ func (s *State) Render() []string
 main → internal/game, internal/levels; game and levels depend on nothing; never the reverse.
 
 ## Tests, checks, reference data
-- Tests beside code: `game_test.go` (rules/undo/blocked), `levels_test.go` (M3 diff vs pinned file), `main_test.go` (flags, headless); reference data: pinned fetch `testdata/000.txt`, shipped source `data/levels/boxoban.txt`.
+- Tests beside code: `game_test.go` (rules/undo/blocked), `levels_test.go` (M3 diff vs pinned file), `main_test.go` (flags, headless); reference data: pinned fetch `internal/levels/testdata/000.txt`, shipped source `internal/levels/boxoban.txt`.
 - Gate: `verify.sh` (gofmt, vet, build, test); CI also runs the headless outcome.
