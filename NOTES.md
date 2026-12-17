@@ -106,3 +106,6 @@
   stands; suggested tag for the person: **v0.1.0** (pushing the tag is
   a person's action; the release workflow then builds and publishes
   `qwenban-linux-amd64` with the 0.1.0 CHANGELOG section as notes).
+- [openloop] 2026-12-17 restored the verified goal-1 tree: `git fetch origin refs/pull/16/head && git merge FETCH_HEAD` (30426a2), conflicts per recorded rules — this run's PLAN/DIRECTION/ACCEPTANCE/ARCHITECTURE/TOOLS kept, 30426a2's NOTES/CHECKS + all code taken as-is, verify.sh via `git checkout --ours` (`git diff 9021432 -- verify.sh | wc -l` = 0, byte-identical, never edited).
+- Lesson: this run's bootstrap .gitignore (9a2ea03) lacked the `/qwenban` entry, so "keep ignoring the built binary" needed that line re-added (m8 asserts `git check-ignore -q qwenban`); the previous attempt died only because it edited verify.sh.
+- Evidence: `./verify.sh` -> "verify: OK" (go build/vet/test/gofmt on merged code); `sh checks/m8.sh` -> "m8: OK".
