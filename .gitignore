@@ -13,3 +13,6 @@ __pycache__/
 *.dmp
 core
 .DS_Store
+
+# the built game binary (GOAL.md: never commit build output)
+/qwenban
