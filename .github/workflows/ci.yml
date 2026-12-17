@@ -11,22 +11,20 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version: '1.27'
-      - name: gofmt
-        run: |
-          out=$(gofmt -l .)
-          if [ -n "$out" ]; then
-            echo "gofmt: unformatted files:"
-            echo "$out"
-            exit 1
-          fi
-      - name: go vet
-        run: go vet ./...
-      - name: go build
-        run: go build -o qwenban .
-      - name: go test
-        run: go test ./...
+      - name: cache the build
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/go-build
+            ~/go/pkg/mod
+          key: ${{ runner.os }}-go-${{ hashFiles('**/go.sum') }}
+          restore-keys: ${{ runner.os }}-go-
+      - name: verify (gofmt, go vet, go build, go test)
+        run: ./verify.sh
       - name: headless outcomes
         run: |
+          # verify.sh removes the binary it builds; rebuild (cached) for these
+          go build -o qwenban .
           ./qwenban --version
           # level 1 with its Boxoban puzzle 0 solution ends solved
           ./qwenban --headless --level 1 --moves UUUUdddrUUUURdrUlULLLdR | tail -1 | grep -qx solved

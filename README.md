@@ -6,6 +6,19 @@ puzzle to the last. Go, standard library plus `golang.org/x/term`.
 
 ## Install
 
+### From a release (no Go needed)
+
+Each `v*` tag publishes a GitHub Release with a linux x86_64 archive,
+`qwenban-linux-amd64.tar.gz`, on the
+[Releases](https://github.com/maestroi/QwenBan/releases) page:
+
+```sh
+tar -xzf qwenban-linux-amd64.tar.gz
+./qwenban-linux-amd64 --version    # qwenban 0.1.0
+```
+
+### Build from source
+
 Requires Go 1.27. From the repo root:
 
 ```sh
@@ -97,9 +110,10 @@ go test ./...      # rules, level data, flags/headless
 
 `CHECKS.md` lists one script per acceptance milestone; each exits 0
 exactly when the milestone holds. CI (`.github/workflows/ci.yml`) runs
-build, vet, test, gofmt and headless outcomes on push and pull
-request; pushing a `v*` tag builds the linux/amd64 binary and publishes
-a GitHub Release with the CHANGELOG section as notes
-(`.github/workflows/release.yml`).
+`./verify.sh` (gofmt, vet, build, test) with a cached Go build, then
+the headless outcomes, on push and pull request. Pushing a `v*` tag
+checks the tag against the version in `main.go`, builds the linux
+amd64 binary and publishes a GitHub Release with that version's
+CHANGELOG section as notes (`.github/workflows/release.yml`).
 
 See `TRY-IT.md` for a numbered walkthrough with real output.

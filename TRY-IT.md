@@ -1,17 +1,21 @@
-# TRY-IT — play qwenban
+# TRY-IT — check qwenban yourself
 
-Numbered steps; every output below is what really appeared (terminal
-screens via `openloop play`, 100x40).
+Numbered steps; follow them in order. Every output below is real:
+terminal screens from play runs (`openloop play`, 100x40) whose saved
+screens live in `.git/openloop-evidence/ux/` (named per step), and
+command output from runs on this tree (tmux sessions and the commands
+themselves, 2026-12-17). The steps cover GOAL.md's "Success looks
+like" outcomes 1–4.
 
-1. Build:
+## Install — one of the two
 
-   ```sh
-   go build -o qwenban .
-   ```
+- Build from source (needs Go 1.27): `go build -o qwenban .` at the
+  repo root — no output on success.
+- Or download `qwenban-linux-amd64.tar.gz` from the repo's Releases
+  page (tag `v0.1.0`), unpack it, and use `./qwenban-linux-amd64`
+  where the steps say `./qwenban`.
 
-   (no output on success)
-
-2. Version:
+1. Version:
 
    ```sh
    ./qwenban --version
@@ -21,19 +25,26 @@ screens via `openloop play`, 100x40).
    qwenban 0.1.0
    ```
 
-3. Bad input is a one-line error, exit 1:
+2. Bad input is a one-line error, exit 1, never a panic:
 
    ```sh
    ./qwenban --level 0; echo $?
+   ./qwenban --level 101; echo $?
+   ./qwenban --bogus; echo $?
    ```
 
    ```
    qwenban: level 0 out of range (1-100)
    1
+   qwenban: level 101 out of range (1-100)
+   1
+   qwenban: unknown flag --bogus
+   1
    ```
 
-4. Open the level list: `./qwenban`. The screen shows levels 1–100,
-   the selection `[  1]` bracketed, and the hint line:
+3. Open the level list: `./qwenban`. You should see levels 1–100 in a
+   grid with `[  1]` bracketed and the hint line (screen:
+   `.git/openloop-evidence/ux/1217-1111-re-check-per-frame-full/01-start.txt`):
 
    ```
    qwenban - levels 1-100
@@ -52,12 +63,17 @@ screens via `openloop play`, 100x40).
    arrows/W-S select  Enter play  q/Esc quit
    ```
 
-5. Press `Down` (selection jumps to 11), `w` (back to 1), `s` (to 11),
-   then `Enter` — level 11 opens. Press `q`: the game exits and the
-   terminal is exactly as before (cursor back, screen restored).
+4. Move the selection: `Down` jumps to `[ 11]`, `w` back to `[  1]`,
+   `s` to `[ 11]` (screen:
+   `.git/openloop-evidence/ux/1217-1106-First-play-a-fresh-tester/03-after-down.txt`).
+   `Enter` on a selection opens that level: on `[ 11]` it reads
+   `Level 11/100  moves 0  pushes 0`. Press `q`: the game exits and
+   the terminal is exactly as before (cursor back, screen restored).
 
-6. Start level 1 directly: `./qwenban --level 1`. Board of Boxoban
-   puzzle 0, status and hints:
+5. Back on the list (restart the game), press `Enter` on `[  1]` —
+   level 1 opens from the list (Success 1). Board of Boxoban puzzle 0,
+   status and hints (screen:
+   `.git/openloop-evidence/ux/1217-1111-re-check-per-frame-full/02-level1.txt`):
 
    ```
    ##########
@@ -75,18 +91,23 @@ screens via `openloop play`, 100x40).
    arrows/WASD move  u undo  r restart  Esc list  q quit
    ```
 
-7. Press `Up` twice: the box at the player's front is pushed up, the
-   counters follow (`moves 2  pushes 2`). Press `Left` (a wall):
-   nothing happens, still `moves 2  pushes 2`. Press `u`: the last push
-   is undone with its box, `moves 1  pushes 1`. Press `r`: back to
-   `moves 0  pushes 0`.
+6. Push, blocked move, undo, restart — the counters follow the moves
+   (Success 1; screens `03-after-up-push.txt`, `04-after-undo.txt`,
+   `05-after-restart.txt` in the first-play directory):
 
-8. Solve level 1 with the arrow keys — the Boxoban puzzle 0 solution
-   `UUUUdddrUUUURdrUlULLLdR` (upper case = push):
+   - `Up Up`: the box in front is pushed up twice — `moves 2  pushes 2`.
+   - `Left` (a wall): nothing happens, still `moves 2  pushes 2`.
+   - `u`: the last push is undone with its box — `moves 1  pushes 1`.
+   - `r`: back to `moves 0  pushes 0`.
+
+7. Solve level 1 with the arrow keys, then undo and redo the last push
+   (Success 1). The Boxoban puzzle 0 solution
+   `UUUUdddrUUUURdrUlULLLdR` (upper case = push) as arrows:
 
    `Up Up Up Up Down Down Down Right Up Up Up Up Right Down Right Up Left Up Left Left Left Down Right`
 
-   After the last `Right` the line reads:
+   After the last `Right` the line reads (screen:
+   `.../1217-1111-re-check-per-frame-full/03-solved.txt`):
 
    ```
    ##########
@@ -104,12 +125,27 @@ screens via `openloop play`, 100x40).
    Solved in 23 moves, 15 pushes. Enter: next level
    ```
 
-   `u` and `r` still work here (undo, restart). Press `Enter`: level 2
-   opens (`Level 2/100  moves 0  pushes 0`). After level 100, `Enter`
-   returns to the list.
+   Now press `u`: the solved line goes, counters read
+   `moves 22  pushes 14`. Press `Right` (the last move) again: the
+   solved line returns with `moves 23  pushes 15` — the counters match
+   the moves made. (Run 2026-12-17 with `openloop play`: 9 steps
+   passed, exit 0.) `u` and `r` keep working here. Press `Enter`:
+   level 2 opens (`Level 2/100  moves 0  pushes 0`, screen
+   `04-level2.txt`); after level 100, `Enter` returns to the list.
 
-9. Headless, no terminal needed — play the same solution and read the
-   result:
+8. Every built-in level is the Boxoban level it claims to be
+   (Success 2): `go test ./...` passes — `internal/levels` diffs the
+   shipped `boxoban.txt` row for row against the pinned
+   `testdata/000.txt` (level N = puzzle N-1):
+
+   ```
+   ok  	qwenban	(cached)
+   ok  	qwenban/internal/game	(cached)
+   ok  	qwenban/internal/levels	(cached)
+   ```
+
+9. Headless, no terminal needed (Success 3) — the same solution on
+   level 1 ends solved:
 
    ```sh
    ./qwenban --headless --level 1 --moves UUUUdddrUUUURdrUlULLLdR
@@ -129,6 +165,28 @@ screens via `openloop play`, 100x40).
    solved
    ```
 
+   A level that is not solved prints its board and `not solved`, exit
+   0 — here level 50 with one `l`:
+
+   ```sh
+   ./qwenban --headless --level 50 --moves l; echo $?
+   ```
+
+   ```
+   ##########
+   ##########
+   ##########
+   #  #######
+   #  #######
+   # $ $.####
+   # ..$ ####
+   # $.@ ####
+   #      ###
+   ##########
+   not solved
+   0
+   ```
+
    A letter that is no move is a one-line error, exit 1:
 
    ```sh
@@ -140,5 +198,14 @@ screens via `openloop play`, 100x40).
    1
    ```
 
-10. Quit from a level with `Esc` (back to the list) or `q` (exit); from
-    the list, `q` or `Esc`. The terminal is left exactly as it was.
+10. Resize while playing (Success 4): with `./qwenban --level 1` open,
+    resize the terminal (e.g. from 100x40 to 80x30) — the board is
+    redrawn in place: the same 10 rows, no scrolling, no stale lines.
+    (Run 2026-12-17 in tmux: `tmux resize-window -x 80 -y 30`, capture
+    after — board and status identical to before the resize.)
+
+11. Quit (Success 4): from a level, `q` exits at once (`Esc` goes back
+    to the list; from the list, `q` or `Esc` quits). The terminal is
+    left exactly as it was (run 2026-12-17 in tmux: text printed
+    before the game, `MARKER-BEFORE`, is still on screen after `q`,
+    and the prompt answers — `echo RESTORED-OK` prints `RESTORED-OK`).
