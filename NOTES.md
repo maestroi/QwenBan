@@ -9,7 +9,7 @@
   - `openloop play` drove the TUI like a person: list (`[  1]` selection, Down→`[ 11]`, w→`[  1]`, s→`[ 11]`, Enter→`Level 11/100  moves 0  pushes 0`, q→ended); level 1 pushed/blocked/undo/restart (`moves 1 pushes 1` → wall keeps 1 → `u` → 0 → `r` → 0); full 23-arrow solution → `Solved in 23 moves, 15 pushes. Enter: next level` → Enter → `Level 2/100`; level 100 solved → Enter → back to the list; `u`/`r` after solving; Esc → list, Esc → quit.
   - m6 in tmux: `./qwenban --level 5` shows puzzle 4's board and `Level 5/100  moves 0  pushes 0` without a list step; `resize-window` redraws the board in place; after `q` a MARKER-FOUND printed before the game is still on screen and the shell answers.
   - `sh checks/m1.sh` … `sh checks/m7.sh` → all exit 0 (each judged from the product, listed in CHECKS.md).
-  - Fixed while verifying: draw left stale rows of the other screen after mode changes (list hints under a board) — draw now clears the alternate screen first; found by driving the TUI.
+  - Fixed while verifying: draw left stale rows of the other screen after mode changes (list hints under a board) — draw now clears the alternate screen first; found by driving the TUI. And `u`/`r` on the level list dereferenced the nil level state (panic) — now guarded; `openloop play` presses them on the list (m4).
 
   Could not verify:
   - A real SSH session's rendering and cursor visibility — checked through local tmux/`openloop play` (text screens); cursor restore is in the code (`term.Restore` + `\x1b[?25h`) but tmux captures text, not cursor state.

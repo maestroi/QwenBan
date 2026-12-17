@@ -9,6 +9,9 @@ go build -o qwenban . || exit 1
 openloop play --size 100x40 -- ./qwenban <<'PLAY'
 wait levels 1-100
 expect [  1]
+key u
+key r
+expect [  1]
 key Down
 expect [ 11]
 key w
