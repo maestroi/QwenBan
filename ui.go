@@ -107,9 +107,13 @@ func (u *ui) key(b byte, keys <-chan byte) bool {
 	case '\r', '\n':
 		u.enter()
 	case 'u':
-		u.g.Undo()
+		if u.mode == modeLevel {
+			u.g.Undo()
+		}
 	case 'r':
-		u.g.Restart()
+		if u.mode == modeLevel {
+			u.g.Restart()
+		}
 	case 0x03: // Ctrl-C, in case raw mode got in the way
 		return true
 	case 'w', 'W':
