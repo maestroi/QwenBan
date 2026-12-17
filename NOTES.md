@@ -70,3 +70,39 @@
   verify: a real GitHub Actions run and a published release (pushing a
   tag is a person's action; only the workflow files and local 0.1.0 are
   checkable), and SSH-specific behaviour beyond a local tmux terminal.
+- [devops] 2026-12-17 release prep: verified the release plumbing with
+  real runs, fixed the docs to match, proved the README in a fresh
+  clone. Workflows: `.github/workflows/ci.yml` and `release.yml` both
+  parse as YAML (python3 yaml.safe_load); actionlint is not installed
+  here, so skipped. Every CI step run locally on this tree:
+  `gofmt -l .` empty; `go build ./...`, `go vet ./...` pass;
+  `go test ./...` -> `ok qwenban/game`, `ok qwenban/levels`;
+  `./verify.sh` -> `verify: OK`; headless outcomes: level 1 solution
+  -> `solved`, level 100 -> `solved`, `--moves d` -> `not solved`,
+  `--moves x` rejected (all four pass). Release steps simulated with
+  v0.1.0: tag matches `var version = "0.1.0"` in main.go;
+  `GOOS=linux GOARCH=amd64 go build -ldflags "-X main.version=0.1.0"
+  -o qwenban-linux-amd64 .` builds; `--version` -> `qwenban 0.1.0`;
+  the awk CHANGELOG extraction yields a non-empty notes.md (24 lines).
+  REFERENCES.md: all four links return HTTP 200. TRY-IT.md: every
+  quoted output re-run and matched (level 3 and level 1 start boards,
+  level 1 solved board + `Solved in 23 moves, 15 pushes` per
+  21-level1-solved.png, the three error lines); added the two success
+  outcomes it missed: level data (`sh checks/m2.sh` real output:
+  `m2: OK` after the three match lines) and resize redraw (ran it
+  myself in a private tmux server: level 1 at 100x40, `tmux
+  resize-window` to 60x24 -> board + `Level 1/100  moves 0  pushes 0`
+  redraw in place; `q` -> exit 0, shell answered `restored-42`);
+  restructured so the guide ends with how to quit. ARCHITECTURE.md:
+  fixed the stale `State.Restart()` line (restart is `st =
+  game.NewState(lv)` in tui.go). README: noted u/r keep working after
+  solving. Fresh-clone proof of the README (commit eaef834), exactly:
+  `git clone . $(mktemp -d)` -> `Cloning into '/tmp/tmp.5KfxajxfQy'...
+  done.`; then `go build -o qwenban .` (clean), `./qwenban --version`
+  -> `qwenban 0.1.0`, `./qwenban --headless --level 1 --moves
+  'UUUUdddrUUUURdrUlULLLdR' | tail -1` -> `solved`, `./qwenban
+  --level 101` -> `qwenban: level 101 out of range 1-100`, exit 1.
+  No v* tags exist yet (`git tag -l 'v*'` empty), so CHANGELOG 0.1.0
+  stands; suggested tag for the person: **v0.1.0** (pushing the tag is
+  a person's action; the release workflow then builds and publishes
+  `qwenban-linux-amd64` with the 0.1.0 CHANGELOG section as notes).
