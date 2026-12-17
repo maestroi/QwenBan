@@ -198,11 +198,11 @@ func (u *ui) enter() {
 	}
 }
 
-// draw paints the whole screen in place, from the top-left corner, and
-// erases what follows each line.
+// draw paints the whole screen in place from the top-left corner,
+// clearing it first so nothing of the other screen is left behind.
 func draw(out io.Writer, u *ui) {
 	var b strings.Builder
-	b.WriteString("\x1b[H")
+	b.WriteString("\x1b[H\x1b[2J")
 	line := func(n int, text string) {
 		fmt.Fprintf(&b, "\x1b[%d;1H%s\x1b[K", n, text)
 	}
