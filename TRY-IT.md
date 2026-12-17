@@ -19,7 +19,7 @@ go build -o qwenban .
    ```
 
    ```
-   qwenban 0.1.0
+   qwenban 0.2.0
    ```
 
 2. **Open the level list.** Run `./qwenban`. The screen shows levels
@@ -174,5 +174,90 @@ go build -o qwenban .
     the shell answers `play-42`; my resize run exited 0 and answered
     `restored-42`). That is how to quit, from a level or from the list.
 
+## What 0.2.0 adds
+
+Steps 13–17 were run for this release (2026-12-17); the outputs below
+are what really came back. Step 1 above was re-run and prints the new
+version.
+
+13. **Solve a level file.** The solver reads the first level of a
+    standard Sokoban file and prints one line of `l u r d` letters,
+    upper case where a box is pushed. A hard Boxoban puzzle (the
+    committed `testdata/hard-p*.xsb` fixtures):
+
+    ```sh
+    ./qwenban solve testdata/hard-p0.xsb; echo $?
+    # UUddLLrruuLrddlluUruurDuuulDDrdDllddrrUUUUlDrdddlluuRuuuurDD
+    # 0
+    ```
+
+    The slowest of the ten hard fixtures solves in 0.06s (`time
+    ./qwenban solve testdata/hard-p5.xsb` → `real 0m0.062s`). Replay a
+    solution on a file level headlessly with `--file`:
+
+    ```sh
+    ./qwenban --headless --file testdata/unfiltered-p0.xsb --level 1 \
+      --moves "$(./qwenban solve testdata/unfiltered-p0.xsb)" | tail -1
+    # solved
+    ```
+
+14. **No solution.** A box walled in on a corner (`####` / `#$ #` /
+    `#@.#` / `####`) cannot be solved:
+
+    ```sh
+    ./qwenban solve dead.xsb; echo $?
+    # no solution
+    # 1
+    ```
+
+15. **Hints.** In play, `h` marks the box to push next (`H` on the
+    board) and names the push. On the one-box file `#####` / `#@$.#` /
+    `#####` (the Sokoban Wiki's example):
+
+    ```
+    #####
+    #@H.#
+
+    hint: push the box at row 2, column 3 right
+    ```
+
+    which is exactly what `./qwenban solve wiki.xsb` prints (`R`, one
+    push right). After a wrong push `h` still leads to a solution; in a
+    dead position the status line reads
+    `no solution from here: u undo, r restart`.
+
+16. **Play your own file, keep progress.** `./qwenban play wiki.xsb`
+    opens the list titled by the file name, numbered from 1:
+
+    ```
+    qwenban — wiki.xsb levels 1-1
+
+    >   1
+    ```
+
+    Solve it, quit, run `play wiki.xsb` again: the mark survived the
+    restart (`✓` with the best result), and the data lives under
+    `$XDG_DATA_HOME/qwenban/` (default `~/.local/share/qwenban/`):
+
+    ```
+    >   1  ✓  best 1 moves
+    ```
+
+    (`ls $XDG_DATA_HOME/qwenban/` shows the store, e.g.
+    `wiki.xsb-8cd6c1ba.json`; the built-in set is `boxoban000.json`.)
+
+17. **Bad files, one line each, exit code 1** — from `solve` and from
+    `play` alike:
+
+    ```sh
+    ./qwenban solve empty.xsb; echo $?
+    # qwenban: empty.xsb: no levels
+    # 1
+    ./qwenban play openclose.xsb; echo $?
+    # qwenban: openclose.xsb: level 1: not closed by walls
+    # 1
+    ```
+
 For the automated proof of every milestone, run `sh checks/m1.sh` …
-`sh checks/m8.sh` (see CHECKS.md), and `./verify.sh` for the repo gate.
+`sh checks/m8.sh` (goal 1) and `sh checks/g2m1.sh` … `sh checks/g2m8.sh`
+(goal 2, see CHECKS.md), and `./verify.sh` for the repo gate.
