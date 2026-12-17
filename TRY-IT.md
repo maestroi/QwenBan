@@ -12,8 +12,8 @@ like" outcomes 1–4.
 - Build from source (needs Go 1.27): `go build -o qwenban .` at the
   repo root — no output on success.
 - Or download `qwenban-linux-amd64.tar.gz` from the repo's Releases
-  page (tag `v0.1.0`), unpack it, and use `./qwenban-linux-amd64`
-  where the steps say `./qwenban`.
+  page (the `v*` tag for the current version), unpack it, and use
+  `./qwenban-linux-amd64` where the steps say `./qwenban`.
 
 1. Version:
 
@@ -22,7 +22,7 @@ like" outcomes 1–4.
    ```
 
    ```
-   qwenban 0.1.0
+   qwenban 0.2.0
    ```
 
 2. Bad input is a one-line error, exit 1, never a panic:
@@ -209,3 +209,156 @@ like" outcomes 1–4.
     left exactly as it was (run 2026-12-17 in tmux: text printed
     before the game, `MARKER-BEFORE`, is still on screen after `q`,
     and the prompt answers — `echo RESTORED-OK` prints `RESTORED-OK`).
+
+## 0.2.0 — solver, hints, own level files, progress
+
+The steps below cover the solver goal's outcomes, run on this tree
+2026-12-17 (screens from `openloop play` runs, 100x40).
+
+12. Solve the Sokoban Wiki example — one push, upper case:
+
+    ```sh
+    printf '#####\n#@$.#\n#####\n' > /tmp/l.xsb
+    ./qwenban solve /tmp/l.xsb; echo $?
+    ```
+
+    ```
+    R
+    0
+    ```
+
+    The solution replays, in either case:
+
+    ```sh
+    ./qwenban --headless --file /tmp/l.xsb --level 1 --moves R | tail -1
+    ./qwenban --headless --file /tmp/l.xsb --level 1 --moves r | tail -1
+    ```
+
+    ```
+    solved
+    solved
+    ```
+
+13. A level with no solution — one line, exit 1:
+
+    ```sh
+    printf '#######\n#$@   #\n#    .#\n#     #\n#######\n' > /tmp/dead.xsb
+    ./qwenban solve /tmp/dead.xsb; echo $?
+    ```
+
+    ```
+    no solution
+    1
+    ```
+
+14. A hard Boxoban puzzle (first of the pinned `hard` test file), in
+    milliseconds — not minutes:
+
+    ```sh
+    time ./qwenban solve /tmp/opencode/qwenban/tryit-hard0.xsb
+    ```
+
+    ```
+    UdLLrruULrddlluUruurDuuulDDrdDllddrrUUUUluurDldDrdddlluuRuuurD
+
+    real	0m0.003s
+    ```
+
+    and its solution replays on the level:
+
+    ```sh
+    ./qwenban --headless --file /tmp/opencode/qwenban/tryit-hard0.xsb \
+      --level 1 --moves "$(./qwenban solve /tmp/opencode/qwenban/tryit-hard0.xsb)" | tail -1
+    ```
+
+    ```
+    solved
+    ```
+
+15. Play your own file — the list is titled by the file name, numbered
+    from 1 (screen: `openloop play` run 2026-12-17):
+
+    ```
+    qwenban - tryit.xsb - levels 1-1
+
+    [    1]
+    ```
+
+    `Enter`, push right — solved:
+
+    ```
+    Level 1/1  moves 0  pushes 0
+    ...
+    Solved in 1 moves, 1 pushes. Enter: next level
+    ```
+
+16. Progress survives restart — quit (`q`), start `./qwenban play
+    /tmp/opencode/qwenban/tryit.xsb` again: the same list marks the
+    solved level and its best result (screen: `openloop play` run
+    2026-12-17); the data is in `$XDG_DATA_HOME/qwenban/`:
+
+    ```
+    qwenban - tryit.xsb - levels 1-1
+
+    [✓   1]
+    ...
+    best 1 moves
+    arrows/W-S select  Enter play  q/Esc quit
+    ```
+
+17. A hint from a fresh level names the first push (row and column
+    counted from 1, top left): in `./qwenban --level 1`, `h` shows
+
+    ```
+    hint: push the box at row 8, column 6 up
+    ```
+
+    with the box marked `&` on the board. After a wrong push `h` still
+    leads to a solution — here the box was pushed right, away from the
+    goal, and the hint names the push back (screen: `openloop play` run
+    2026-12-17):
+
+    ```
+    ##########
+    #        #
+    #  . @&  #
+    ##########
+    ...
+    Level 1/1  moves 5  pushes 1
+    hint: push the box at row 3, column 7 left
+    ```
+
+18. A dead position says so (box in the corner, screen: `openloop play`
+    run 2026-12-17):
+
+    ```
+    #######
+    #$   @#
+    #    .#
+    #     #
+    #######
+    ...
+    Level 1/1  moves 3  pushes 0
+    no solution from here: u undo, r restart
+    ```
+
+19. Bad files error clearly — one line naming the file and the level,
+    exit 1, never a panic:
+
+    ```sh
+    printf '\n' > /tmp/e.xsb
+    ./qwenban solve /tmp/e.xsb; echo $?
+    printf '######\n#@$.#.\n######\n' > /tmp/m.xsb
+    ./qwenban solve /tmp/m.xsb; echo $?
+    printf '#####\n#@$.#\n' > /tmp/o.xsb
+    ./qwenban solve /tmp/o.xsb; echo $?
+    ```
+
+    ```
+    qwenban: /tmp/e.xsb: no levels in the file
+    1
+    qwenban: /tmp/m.xsb: level 1: 1 boxes, 2 goals, want equal
+    1
+    qwenban: /tmp/o.xsb: level 1: not closed by walls
+    1
+    ```
