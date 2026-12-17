@@ -2,10 +2,12 @@
 
 Numbered steps; follow them in order. Every output below is real:
 terminal screens from play runs (`openloop play`, 100x40) whose saved
-screens live in `.git/openloop-evidence/ux/` (named per step), and
-command output from runs on this tree (tmux sessions and the commands
-themselves, 2026-12-17). The steps cover GOAL.md's "Success looks
-like" outcomes 1–4.
+screens live in `.git/openloop-evidence/ux/` (named per step), command
+output from runs on this tree (tmux sessions and the commands
+themselves, 2026-12-17), and the acceptance checks that ran the same
+scenarios today (`checks/s2.sh`, `checks/s5.sh`, `checks/s6.sh`, all
+exit 0; the 0.2.0 steps were re-run 2026-12-17 in a fresh clone). The
+steps cover GOAL.md's "Success looks like" outcomes 1–4.
 
 ## Install — one of the two
 
@@ -212,8 +214,10 @@ like" outcomes 1–4.
 
 ## 0.2.0 — solver, hints, own level files, progress
 
-The steps below cover the solver goal's outcomes, run on this tree
-2026-12-17 (screens from `openloop play` runs, 100x40).
+The steps below cover the solver goal's outcomes (GOAL.md "Success
+looks like" 2–4). Sources: `checks/s2.sh`, `s5.sh`, `s6.sh` (all exit 0
+on this tree 2026-12-17) and re-runs of the same scenarios in a fresh
+clone on 2026-12-17; screens from `openloop play` runs, 100x40.
 
 12. Solve the Sokoban Wiki example — one push, upper case:
 
@@ -251,98 +255,186 @@ The steps below cover the solver goal's outcomes, run on this tree
     1
     ```
 
-14. A hard Boxoban puzzle (first of the pinned `hard` test file), in
-    milliseconds — not minutes:
+14. A hard Boxoban puzzle — milliseconds, not minutes (Success 2). The
+    repo pins the first ten hard puzzles; `solve` reads the file's first
+    level (puzzle 0):
 
     ```sh
-    time ./qwenban solve /tmp/opencode/qwenban/tryit-hard0.xsb
+    time ./qwenban solve internal/levels/testdata/hard000.txt
     ```
 
     ```
     UdLLrruULrddlluUruurDuuulDDrdDllddrrUUUUluurDldDrdddlluuRuuurD
 
-    real	0m0.003s
+    real	0m0.002s
     ```
 
-    and its solution replays on the level:
+    (Real run 2026-12-17 in a fresh clone; the solo run of 2026-12-17
+    measured the first ten hard puzzles at 0.6–8.4 ms each, NOTES.md.)
+    The solution replays on the level:
 
     ```sh
-    ./qwenban --headless --file /tmp/opencode/qwenban/tryit-hard0.xsb \
-      --level 1 --moves "$(./qwenban solve /tmp/opencode/qwenban/tryit-hard0.xsb)" | tail -1
+    ./qwenban --headless --file internal/levels/testdata/hard000.txt \
+      --level 1 --moves "$(./qwenban solve internal/levels/testdata/hard000.txt)" | tail -1
     ```
 
     ```
     solved
     ```
 
-15. Play your own file — the list is titled by the file name, numbered
-    from 1 (screen: `openloop play` run 2026-12-17):
+15. The first ten of each set, each in its own `.xsb` file, each solved
+    in seconds and its solution replayed (Success 2, GOAL.md):
+
+    ```sh
+    tmp=$(mktemp -d)
+    awk '{if(/^; /){n++; if(n>10) exit} print}' internal/levels/testdata/000.txt |
+      awk -v d="$tmp" '/^; / {n++; if(n>10) exit; f=sprintf("%s/u%d.xsb", d, n-1); next} f != "" {print > f}'
+    awk '{if(/^; /){n++; if(n>10) exit} print}' internal/levels/testdata/hard000.txt |
+      awk -v d="$tmp" '/^; / {n++; if(n>10) exit; f=sprintf("%s/h%d.xsb", d, n-1); next} f != "" {print > f}'
+    for i in $(seq 0 9); do
+      sol=$(./qwenban solve "$tmp/u$i.xsb")
+      ./qwenban --headless --level $((i+1)) --moves "$sol" | tail -1
+    done
+    for i in $(seq 0 9); do
+      sol=$(./qwenban solve "$tmp/h$i.xsb")
+      ./qwenban --headless --file "$tmp/h$i.xsb" --level 1 --moves "$sol" | tail -1
+    done
+    ```
+
+    Twenty lines of `solved`, one per puzzle. Real run 2026-12-17:
+    every puzzle solved in 2–12 ms (per-puzzle timings
+    `unfiltered 0: 3ms ... unfiltered 9: 3ms`, `hard 0: 2ms ...
+    hard 9: 7ms`) and every replay ended `solved`. (The same three of
+    each set run in CI, `.github/workflows/ci.yml` "solver outcomes".)
+
+16. Play your own file — the list is titled by the file name, numbered
+    from 1 (Success 4):
+
+    ```sh
+    ./qwenban play /tmp/l.xsb    # the file from step 12
+    ```
 
     ```
-    qwenban - tryit.xsb - levels 1-1
+    qwenban - l.xsb - levels 1-1
 
     [    1]
+
+    arrows/W-S select  Enter play  q/Esc quit
     ```
 
-    `Enter`, push right — solved:
+    (A two-level file lists the same way — screen
+    `.git/openloop-evidence/ux/1217-1131-First-play-a-fresh-tester/07-file-list.txt`.)
+    `Enter` opens the level (`Level 1/1  moves 0  pushes 0`, screen
+    `08-file-level1.txt`); push right — `Solved in 1 moves, 1 pushes.
+    Enter: next level` (screen `09-solved.txt`). Real run 2026-12-17:
+    7 play steps, exit 0; `checks/s2.sh` ran the same today.
+
+17. Progress survives a restart of the program (Success 4): quit (`q`),
+    start the same command again — the list marks the solved level and
+    its best result:
 
     ```
-    Level 1/1  moves 0  pushes 0
-    ...
-    Solved in 1 moves, 1 pushes. Enter: next level
-    ```
-
-16. Progress survives restart — quit (`q`), start `./qwenban play
-    /tmp/opencode/qwenban/tryit.xsb` again: the same list marks the
-    solved level and its best result (screen: `openloop play` run
-    2026-12-17); the data is in `$XDG_DATA_HOME/qwenban/`:
-
-    ```
-    qwenban - tryit.xsb - levels 1-1
+    qwenban - l.xsb - levels 1-1
 
     [✓   1]
-    ...
+
     best 1 moves
     arrows/W-S select  Enter play  q/Esc quit
     ```
 
-17. A hint from a fresh level names the first push (row and column
-    counted from 1, top left): in `./qwenban --level 1`, `h` shows
+    (Same marks as screen
+    `.../1217-1131-First-play-a-fresh-tester/13-progress-after-restart.txt`.)
+    The data is in `$XDG_DATA_HOME/qwenban/` (default
+    `~/.local/share/qwenban/`), one file per played set — `ls
+    ~/.local/share/qwenban/` lists `l.xsb` among them (real listing
+    2026-12-17). Real run 2026-12-17: 5 play steps, exit 0;
+    `checks/s6.sh` ran the same today, incl. a fresh `XDG_DATA_HOME`
+    starting unmarked.
+
+18. A level of 20×10 with eight boxes plays (Success 4):
+
+    ```sh
+    cat > /tmp/big.sok <<'EOF'
+    ####################
+    #                  #
+    #  $  $  $  $      #
+    #                  #
+    #   .  .  .  .     #
+    #                  #
+    #  $  $  $  $      #
+    #                  #
+    #   .  .  .  .  @  #
+    ####################
+    EOF
+    ./qwenban play /tmp/big.sok
+    ```
+
+    List `qwenban - big.sok - levels 1-1`; `Enter` opens a 20-wide
+    board (`Level 1/1  moves 0  pushes 0`); `Left` walks one square —
+    `moves 1  pushes 0`. Real run 2026-12-17: 8 play steps, exit 0;
+    `checks/s2.sh` ran the same today (the level is made there).
+
+19. Hints (Success 3): in `./qwenban --level 1`, press `h` — the board
+    marks the box to push (`&`) and the status line names the push, rows
+    and columns from 1 at the top left:
 
     ```
+    Level 1/100  moves 0  pushes 0
     hint: push the box at row 8, column 6 up
     ```
 
-    with the box marked `&` on the board. After a wrong push `h` still
-    leads to a solution — here the box was pushed right, away from the
-    goal, and the hint names the push back (screen: `openloop play` run
-    2026-12-17):
+    (Real screen 2026-12-17; `checks/s5.sh` waits for the same line.
+    After two `Up`s the hint moves with the box: `hint: push the box at
+    row 6, column 6 up`, screen
+    `.../1217-1131-First-play-a-fresh-tester/04-hint.txt`.)
+
+    After a wrong push `h` still leads to a solution if one exists:
+
+    ```sh
+    printf '##########\n#@       #\n#  . $   #\n##########\n' > /tmp/mid.xsb
+    ./qwenban play /tmp/mid.xsb
+    ```
+
+    `Enter`, then `Right Right Right Down Right` — the box goes right,
+    away from the goal (`moves 5  pushes 1`); `h`:
 
     ```
     ##########
     #        #
     #  . @&  #
     ##########
-    ...
+
     Level 1/1  moves 5  pushes 1
     hint: push the box at row 3, column 7 left
     ```
 
-18. A dead position says so (box in the corner, screen: `openloop play`
-    run 2026-12-17):
+    (Real screen captured 2026-12-17; `checks/s5.sh` runs the same and
+    follows the hints push by push to `Solved in 12 moves, 4 pushes`.)
+
+20. A position that cannot be solved any more says so (Success 3):
+
+    ```sh
+    printf '#######\n#@$ . #\n#     #\n#######\n' > /tmp/dead.xsb
+    ./qwenban play /tmp/dead.xsb
+    ```
+
+    `Enter`, then `Right Right Right` — the box ends against the top
+    wall; `h`:
 
     ```
     #######
-    #$   @#
-    #    .#
+    #   +$#
     #     #
     #######
-    ...
-    Level 1/1  moves 3  pushes 0
+
+    Level 1/1  moves 3  pushes 3
     no solution from here: u undo, r restart
     ```
 
-19. Bad files error clearly — one line naming the file and the level,
+    (Real screen captured 2026-12-17; `checks/s5.sh` runs the same and
+    shows `u` clearing the line.)
+
+21. Bad files error clearly — one line naming the file and the level,
     exit 1, never a panic:
 
     ```sh
@@ -362,3 +454,12 @@ The steps below cover the solver goal's outcomes, run on this tree
     qwenban: /tmp/o.xsb: level 1: not closed by walls
     1
     ```
+
+    (Real output 2026-12-17 in a fresh clone; `checks/s7.sh` and the ux
+    run of 2026-12-17, screen `12-error-bad-file.txt`, agree.)
+
+22. Quit: in a level press `q` — the game exits at once; on a level
+    list `q` or `Esc` quits (`Esc` from a level goes back to the list).
+    The terminal is left exactly as it was: every play run above ends
+    with `q` (`ended`, exit 0), and step 11's tmux check shows text
+    printed before the game still on screen after `q`.

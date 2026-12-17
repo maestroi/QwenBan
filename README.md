@@ -173,7 +173,8 @@ go test ./...      # rules, level data, flags/headless
 `CHECKS.md` lists one script per acceptance milestone; each exits 0
 exactly when the milestone holds. CI (`.github/workflows/ci.yml`) runs
 `./verify.sh` (gofmt, vet, build, test) with a cached Go build, then
-the headless outcomes, on push and pull request. Pushing a `v*` tag
+the headless outcomes and the solver outcomes (a few puzzles of each
+Boxoban set), on push and pull request. Pushing a `v*` tag
 checks the tag against the version in `main.go`, builds the linux
 amd64 binary and publishes a GitHub Release with that version's
 CHANGELOG section as notes (`.github/workflows/release.yml`).
