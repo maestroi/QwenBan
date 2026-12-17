@@ -79,7 +79,7 @@ func runTUI(startLevel int, fileLevels [][]string, fileTitle string) error {
 		}
 	}()
 
-	u := &ui{mode: modeList, selected: 1, file: fileLevels, title: fileTitle, hintBox: -1}
+	u := &ui{mode: modeList, selected: 1, file: fileLevels, title: filepath.Base(fileTitle), hintBox: -1}
 	if fileLevels != nil {
 		// Progress is kept per level file; the built-in set has none.
 		u.store = progress.Load(progress.Dir())
