@@ -20,9 +20,11 @@ built at the repo root.
   `/home/openloop/go`, GOMODCACHE `/home/openloop/go/pkg/mod`, GOFLAGS empty.
 - Network reaches `proxy.golang.org` (HTTP 200), so `go mod download` of
   `golang.org/x/term` works when it is added.
-- Repo state right now: no `go.mod` and no `.go` files yet; `checks/m3.sh` …
-  `checks/m8.sh` are the plan's acceptance checks (untracked), not part of the
-  gate.
+- Repo state: module `qwenban` (`go.mod`, go 1.27.0, requires
+  `golang.org/x/term` v0.49.0 + `golang.org/x/sys` indirect, `go.sum`
+  present); packages `game`, `levels`, `tui` plus root `main.go`; tests exist
+  in `game` and `levels`. `checks/m*.sh` are the plan's acceptance checks,
+  not part of the gate.
 
 ### Commands
 
