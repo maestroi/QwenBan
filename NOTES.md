@@ -79,3 +79,49 @@
 - [ux] Custom/solve: `solve tiny.xsb` -> `R` exit 0; `solve hard/000.txt` first puzzle -> one-line solution in 0.005s exit 0; `play tiny.xsb` Right -> `Solved in 1 moves, 1 pushes`, relaunch shows `Level 1 ✓ best 1 moves`; two.xsb Down/Enter played Level 2/2, `; N` boxoban.txt played. Verdicts M2: met, M3: cannot tell (only hard #0 and trivial checked, not first tens), M5: met, M6: met.
 - [ux] Bad files: empty/open/mismatch/missing via solve and play -> one-line `qwenban: <file>: level 1: ...` exit 1, no panic; unsolvable closed level -> `no solution` exit 1; `--level 101`/`--bogus` one-line exit 1; `--headless --level 1 --moves UUUUdddrUUUURdrUlULLLdR` -> `solved`. Verdicts M7: met, M8: cannot tell (version `qwenban 0.2.0` seen; workflows/CI not inspected).
 - [ux] Ranked gaps: none blocking GOAL.md behaviour found in first play; `type "r"` in tiny level correctly restarted (my key mistake, not a defect). later: `✓ best 1 moves` should be singular `best 1 move`; `--help` prints Go single-dash flags though README uses `--level` (both accepted).
+- [devops] Release prep 2026-12-20 (docs only: README.md, TRY-IT.md, ARCHITECTURE.md; no source, tests, verify.sh or workflow changes, no tag created, nothing pushed). Workflows were re-verified, not changed:
+  - CI (`.github/workflows/ci.yml`, push + pull_request, `actions/setup-go` `cache: true` + Go-build cache): every step run locally in a scratch clone of HEAD — `./verify.sh` -> `verify: OK`; `go build -o qwenban .` OK; `go vet ./...` OK; `go test ./...` OK; `test -z "$(gofmt -l .)"` empty; headless smoke (`not solved` / two `solved` / `l` vs `L` diff) OK; solver smoke (first three of each set, downloaded at pinned commit 78011d8c…) -> `unfiltered puzzle 0: solved (35 moves)`, `1: solved (56 moves)`, `2: solved (35 moves)`, `hard puzzle 0: solved (62 moves)`, `1: solved (55 moves)`, `2: solved (74 moves)`, `solver smoke OK` (0.37s total).
+  - Release (`.github/workflows/release.yml`, `v*` tags only): guard run locally with `GITHUB_REF_NAME` exported — `v0.2.0` -> `release: tag v0.2.0 matches version 0.2.0 in main.go` exit 0; `v0.1.0` -> `release: tag v0.1.0 does not match version 0.2.0 in main.go` exit 1; CHANGELOG extraction for v0.2.0 wrote 1229 bytes starting `### Added`; linux/amd64 release build (`GOOS=linux GOARCH=amd64 CGO_ENABLED=0 -ldflags "-s -w -X main.version=v0.2.0"`) -> `qwenban v0.2.0`.
+  - Both workflows parsed as YAML with PyYAML (`YAML OK`, jobs `test` / `release`); `actionlint` is not installed here, so it was not run.
+  - Version: no `v*` tags exist, so the manifest version `0.2.0` (main.go) is newer than any release and the CHANGELOG `[0.2.0]` section stands. **Suggested tag: `v0.2.0`** (a human pushes it; this session created no tag).
+  - Docs: TRY-IT now cites the second play evidence (`1220-0125-…`, `03-after-hint.txt`, `15-after-hint-after-move.txt`, `17-unsolv-hint.txt`), gives exact curl/python creation of `hard-0.xsb` and `big.sok`, uses a fresh `XDG_DATA_HOME` in the progress step, and ends with how to quit (step 20); README hint example corrected to the real level-1 hint `hint: push the box at row 8, column 6 up` and the first-build `golang.org/x/term` download noted; ARCHITECTURE `Rows()` no longer claims 10 rows. Re-run for this guide: `solve hard-0.xsb` -> `UUddLLrruuLrddlluUruuruulDDrDDllddrrUUUUluurDldDrdddlluuRuuurD` exit 0; `play two.xsb`, `type "d"`, `h` -> `hint: push the box at row 3, column 3 down`, screen byte-identical to ux evidence `15-after-hint-after-move.txt`; progress with fresh `XDG_DATA_HOME` -> relaunch `> Level 1 ✓ best 1 moves` (7 + 5 steps passed).
+  - Fresh clone, following the committed README alone (`git clone . /tmp/opencode/qwenban-fresh.NnOpz8`, HEAD `64d7587`), real output:
+    ```text
+    --- git log -1 ---
+    64d7587 Release prep 0.2.0: TRY-IT steps from latest play evidence, exact hard/big level creation, real hint example
+    --- go build -o qwenban . ---
+    build exit=0
+    -rwxrwxr-x 1 openloop openloop 4631310 Dec 20 01:30 qwenban
+    --- ./qwenban --version ---
+    qwenban 0.2.0
+    version exit=0
+    --- ./qwenban --headless --level 1 --moves "" ---
+    ##########
+    ###    . #
+    ## .   $.#
+    ##    .$ #
+    #####    #
+    ####   ###
+    ##### $###
+    #####$ ###
+    #####@####
+    ##########
+    not solved
+    headless exit=0
+    --- ./verify.sh ---
+    verify: go version go1.27.0 linux/amd64
+    verify: gofmt clean
+    verify: go build -o /tmp/opencode/qwenban-verify.VmRDrF/qwenban .
+    verify: go vet ./...
+    verify: go test ./...
+    ok  	github.com/openloop/qwenban	0.007s
+    ok  	github.com/openloop/qwenban/internal/game	0.003s
+    ok  	github.com/openloop/qwenban/internal/levelfile	0.008s
+    ok  	github.com/openloop/qwenban/internal/levels	0.004s
+    ok  	github.com/openloop/qwenban/internal/progress	0.002s
+    ok  	github.com/openloop/qwenban/internal/solver	0.002s
+    ?   	github.com/openloop/qwenban/internal/tui	[no test files]
+    verify: OK
+    verify exit=0
+    ```
+    Interactive startup from that fresh clone with `openloop play` (bare, Down, Enter, `q`) -> `play: 8 steps passed`.
