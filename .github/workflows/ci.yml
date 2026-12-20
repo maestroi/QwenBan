@@ -1,0 +1,63 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - name: gofmt
+        run: |
+          unformatted="$(gofmt -l .)"
+          if [ -n "$unformatted" ]; then
+            echo "these files need gofmt -w:" >&2
+            printf '%s\n' "$unformatted" >&2
+            exit 1
+          fi
+
+      - name: go build
+        run: go build -o "$RUNNER_TEMP/qwenban" .
+
+      - name: go vet
+        run: go vet ./...
+
+      - name: go test
+        run: go test ./...
+
+      - name: headless outcome on a few levels
+        run: |
+          bin="$RUNNER_TEMP/qwenban"
+
+          # Level 1: the known solution ends with `solved` (exit 0).
+          "$bin" --headless --level 1 --moves uuuudddruuuurdrulullldr > "$RUNNER_TEMP/level1.txt"
+          test "$(wc -l < "$RUNNER_TEMP/level1.txt")" -eq 11
+          test "$(tail -n 1 "$RUNNER_TEMP/level1.txt")" = "solved"
+
+          # Level 2 and level 100 start unsolved: 10 board rows + `not solved`.
+          for n in 2 100; do
+            "$bin" --headless --level "$n" --moves "" > "$RUNNER_TEMP/level$n.txt"
+            test "$(wc -l < "$RUNNER_TEMP/level$n.txt")" -eq 11
+            test "$(tail -n 1 "$RUNNER_TEMP/level$n.txt")" = "not solved"
+          done
+
+          # Uppercase move letters mean the same moves.
+          "$bin" --headless --level 1 --moves UUUUDDDRUUUURDRULULLLDR > "$RUNNER_TEMP/level1-upper.txt"
+          cmp "$RUNNER_TEMP/level1.txt" "$RUNNER_TEMP/level1-upper.txt"
+
+          # An invalid move is a one-line error with exit code 1.
+          if "$bin" --headless --level 1 --moves x > "$RUNNER_TEMP/bad.txt" 2>&1; then
+            echo "invalid move unexpectedly succeeded" >&2
+            exit 1
+          fi
+          test "$(wc -l < "$RUNNER_TEMP/bad.txt")" -eq 1
