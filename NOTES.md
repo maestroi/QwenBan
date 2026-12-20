@@ -46,3 +46,10 @@
     chaining misreading `no server running` after a clean quit.
   - `openloop play` has no resize step, so resize was verified with a manual
     tmux session (`tmux resize-window` + `capture-pane`), not in a check.
+- [ux] 1220-0647 First play (blind). `openloop play` tmux on pre-filled screen: list Up/Down/Enter/q/Esc clean
+  (old text gone, `ended 0`); solved level 1 via 23 arrow keys -> `Solved in 23 moves, 15 pushes`, Enter -> L2;
+  WASD counters matched; u after solved 23/15->22/14, r ->0/0; list scrolled to 41 and played; `--level 100`
+  loads; resize 100x40->60x20 redrew; `--version` 0.1.0; bad flags exit 1; headless README example `solved`,
+  bad 'x' exit 1, blocked 'l' no-op; pinned upstream 000.txt first 100 puzzles byte-identical to levels data.
+  Verdicts: M1-M6 met, M7 met except after-100->list (not played), M8 met locally. Gap: `--help` unknown-flag
+  exit 1; later: `--help` naming keys, list position indicator, cursor-after-quit unverifiable in text captures.
