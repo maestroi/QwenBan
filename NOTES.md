@@ -6,3 +6,5 @@
   - Verdict: M1–M9 met (M6 verified next-level 1→2 and undo/restart after solve; level-100→list not exercised); M10 not met (README.md, CHANGELOG.md and `.github/workflows/*` missing).
   - Ranked gaps: 1) no README → cannot install per README or find keys/headless/level source/licence (GOAL Done, M10); 2) no CI/release workflows and no CHANGELOG.md (GOAL Done, M10); 3) `--help` is an unknown flag and the list shows no key hint — discoverability only.
   - later: at 80x24 the status line wraps `… Esc list  q` / ` quit`; list has no title/key hint; `--help` would help a first-timer (GOAL does not ask for these).
+
+- [fix] README.md added: install (`go build -o qwenban .`), list/level keys, headless mode (`--headless --level N --moves ...`, letters `l u r d`), flags/errors, Boxoban source (`unfiltered/test/000.txt` puzzles 0–99, commit `78011d8…`), Apache-2.0 licence at `internal/levels/LICENSE`, `scripts/check_levels.sh`; check passed (`CHECK_PASS`, `./verify.sh` exit 0).
