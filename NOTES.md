@@ -178,3 +178,51 @@
   - Milestones as a player: M1 met, M2 met, M3 met, M4 met (one hard puzzle; fast), M5 met (hint from current position; dead-end message not exercised), M6 met, M7 met, M8 met.
   - Gaps ranked (none blocks use; none breaks GOAL.md, so no fix items): 1) `./qwenban --help` prints `qwenban: unknown flag --help` exit 1 — a first-timer's first probe, README never mentions --help; 2) `Solved in 1 moves, 1 pushes` no pluralisation.
   - later: `--help`/`-h` printing the keys table the screen already shows; pluralise moves/pushes; maybe show level count scrolled position on the list.
+
+- [devops] 1220-0708 Release prep for goal 2 (solver, hints, own files,
+  progress). Suggested tag: `v0.2.0` — `git tag -l 'v*' --sort=-v:refname |
+  head -1` is empty (no release yet), manifest `var version = "0.2.0"`
+  (main.go) and the CHANGELOG 0.2.0 section agree; a person tags the merge,
+  OpenLoop releases.
+  - CI (ci.yml: push/PR, `cache: true`, steps = verify.sh, headless checks,
+    solver on a puzzle of each set) — every step run locally and green:
+    `./verify.sh` → `verify: OK`; headless level 1 → `solved`, level 50 →
+    `not solved`, `--moves x` → `qwenban: invalid move letter 'x' at
+    position 0` rc 1; solver step fetched both pinned sets and printed
+    `p0.xsb: 37 moves` / `p1.xsb: 62 moves`, each replay `solved`. No step
+    for any later-milestone feature (bench: nothing added).
+  - Release (release.yml on pushed `v*` tag) — simulated locally, never
+    pushed/tagged: tag-vs-manifest check → `tag and manifest agree: 0.2.0`;
+    trimmed linux/amd64 build prints `qwenban 0.2.0`; tarball packaged; the
+    awk notes step pulls only the 0.2.0 section (24 lines, stops before the
+    0.1.0 header). `gh release create` itself needs the pushed tag (human
+    step). Both workflows parse as YAML (python3 yaml.safe_load: ci.yml
+    jobs ['test'], release.yml jobs ['release']); actionlint not installed.
+  - Docs audit: README covers every user-facing feature GOAL.md names
+    (install via Releases or build; run; solve; play FILE + `--file`
+    headless; `h` hints incl. `no solution from here`; progress location;
+    one-line errors; keys tables); CHANGELOG has the 0.2.0 section; TRY-IT's
+    steps come from checks g2m1-g2m8 and the 1220-0707 ux evidence, and it
+    was committed after the last GOAL.md change (merge-base check OK);
+    ARCHITECTURE.md matches the code (no code change since dcf8c3b).
+    No source, test or verify.sh change in this increment.
+  - Fresh-clone proof — README install/run instructions alone, real output:
+
+    ```
+    $ git clone . $(mktemp -d) && cd <clone>
+    $ go build -o qwenban .
+    $ ./qwenban --version
+    qwenban 0.2.0
+    $ ./qwenban --headless --level 1 --moves UUUUdddrUUUURdrUlULLLdR | tail -n1
+    solved
+    $ printf '#####\n#@$.#\n#####\n' > /tmp/opencode/fresh-t.xsb
+    $ ./qwenban solve /tmp/opencode/fresh-t.xsb; echo "exit $?"
+    R
+    exit 0
+    ```
+
+    The clone contains no committed binary (gitignored), so this is the
+    from-source install the README documents; the Releases download option
+    becomes exercisable once v0.2.0 is tagged.
+  - Item check passes: `test -s README.md && test -s CHANGELOG.md` and
+    TRY-IT.md not older than GOAL.md (0feb45b is an ancestor of dcf8c3b).
