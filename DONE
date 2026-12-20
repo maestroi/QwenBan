@@ -1,0 +1,29 @@
+DONE — qwenban solver, hints, custom levels, progress (version 0.2.0)
+
+Evidence (loop-recorded check results stand in for re-running them;
+NOTES.md "[solo] Verified 2026-12-20 (0.2.0 goal)" records each run
+from the product as a person sees it; the DONE gate re-runs them all):
+
+Ground truth — 20 checks, all pass:
+- `./verify.sh` -> `verify: OK` (go1.27.0, gofmt clean, go build / go vet / go test ./... pass)
+- `sh checks/m1.sh` … `sh checks/m11.sh` -> all pass (incl. `m9: all 100 levels match the pinned Boxoban file`, `m10: resize redraw and terminal restore OK`)
+- `sh checks/v2-m1.sh` … `sh checks/v2-m8.sh` -> all pass; `sh checks/v2-m8.sh` -> `v2-m8: OK`
+- Full gate recorded: "all 19 checks pass — checks/m1.sh … m11.sh (m11 version updated to 0.2.0) and checks/v2-m1.sh … v2-m8.sh"
+
+Key real outputs recorded in NOTES.md:
+- `go build -o qwenban . && ./qwenban --version` -> `qwenban 0.2.0`
+- `./qwenban --headless --level 1 --moves ""` -> 10x10 board then `not solved`; `--moves UUUUdddrUUUURdrUlULLLdR` -> `solved`
+- `qwenban solve trivial.xsb` (##### / #@$.# / #####) -> `R`, exit 0; unsolvable closed level -> `no solution`, exit 1
+- First ten `unfiltered/test/000.txt` and first ten `hard/000.txt` puzzles (pinned commit 78011d8c…), each in its own .xsb: all solved, hard worst 0.08s, unfiltered worst 0.01s; solutions replay to `solved` (unfiltered via --headless, hard via independent simulation in v2-m3)
+- Hint (level 1): `h` -> board with `#####H ###` and status `hint: push the box at row 8, column 6 up`; unsolvable position -> `no solution from here: u undo, r restart`; hint works again after undo
+- `qwenban play levels.xsb` -> list titled `levels.xsb`, `Select a level (1-2)`, Enter -> `Level 1/2`; 20x10 .sok file with eight `$` and eight `.` shows a 20-wide, 10-high board at `moves 0`
+- Progress: fresh XDG_DATA_HOME, solve custom level 1 (1 move), relaunch -> `> Level 1 ✓ best 1 moves`, JSON file under `$XDG_DATA_HOME/qwenban/`; different file shows no marks; unset XDG_DATA_HOME persists under `~/.local/share/qwenban/`
+- Bad files via play and solve: empty -> `qwenban: empty.xsb: level 1: no levels in file`; open -> `level is not closed by walls: the player can reach the border`; box/goal mismatch -> `1 boxes but 0 goals`; all one line, exit 1, no panic
+- Release local proof (v2-m8): CI solver outcome first three of each set OK; release tag guard accepts v0.2.0 / rejects v0.1.0; CHANGELOG extraction OK; linux/amd64 release build -> `qwenban v0.2.0`
+
+GOAL.md success criteria 1-4 and ACCEPTANCE.md M1-M8 are met by the
+checks above. Pushing a v* tag, publishing a GitHub Release, and
+merging a PR are human actions only; their local proofs are in
+checks/v2-m8.sh (see DIRECTION.md Rulings). PLAN.md has no unchecked
+or blocked items. README.md / CHANGELOG.md / TRY-IT.md cover the
+0.2.0 features (release prep increment, checked).
