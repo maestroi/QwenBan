@@ -19,3 +19,46 @@
 - `--level 100` by arrows (24-25): `Solved in 22 moves, 9 pushes...`; Enter -> list. Headless: L1 solution -> `solved`, `--moves x` one line exit 1; L2/L50/L100 initial boards 10x10 with 4 boxes/4 goals/1 player.
 - Verdicts: M1 met, M2 met, M3 met, M4 met, M5 met, M6 met (u after solve; r after solve not separately re-tested), M7 met, M8 met, M9 cannot tell (no pinned-file diff run by tester), M10 cannot tell (play has no resize step), M11 cannot tell (CI/release not run).
 - Gaps: none stopped play; every documented key worked first try. `later:` at 100x40 the list shows only the first ~38 levels before scrolling, so reaching e.g. Level 100 from the list needs scrolling; `--help` prints single-dash Go flags while the README uses `--` (both accepted).
+- [devops] Release prep 2026-12-20 (commit e3d8d1b, docs and workflows only, no source/tests/verify.sh changes, no tag created, nothing pushed):
+  - CI (`.github/workflows/ci.yml`): added `./verify.sh`, `actions/setup-go` `cache: true` and an `actions/cache` Go-build cache; kept the explicit `go build`/`go vet`/`go test ./...`/`gofmt -l` and headless smoke steps. Each run locally: `go build` OK, `go vet ./...` OK, `go test ./...` OK, `gofmt -l` empty, `./verify.sh` -> `verify: OK`, headless `l`/`L` and empty/`d` diffs exit 0.
+  - Release (`.github/workflows/release.yml`): added a guard that fails a `v*` tag not matching `var version` in `main.go`, before building; kept linux/amd64 build with `-X main.version=${GITHUB_REF_NAME}` and CHANGELOG-section extraction as release notes. Run locally with `GITHUB_REF_NAME` exported: `v0.1.0` -> `release: tag v0.1.0 matches version 0.1.0 in main.go` (exit 0); `v0.2.0` -> `release: tag v0.2.0 does not match version 0.1.0 in main.go` (exit 1); extraction for `v0.1.0` wrote 1046 bytes starting `First release.`; release build -> `qwenban v0.1.0`.
+  - Both workflows parsed as YAML with PyYAML (`YAML OK`); `actionlint` is not installed here, so it was not run.
+  - Version: no `v*` tags exist (`git tag -l 'v*' --sort=-v:refname` empty), so the manifest version `0.1.0` (main.go) is already newer than any release and the CHANGELOG `[0.1.0]` section stands. **Suggested tag: `v0.1.0`** (a human pushes it; this session created no tag).
+  - TRY-IT steps re-run: list->Enter->solve level 1->`u`->`Right`->Enter level 2->`q` with `openloop play` -> `play: 36 steps passed`; `sh checks/m9.sh` -> `all 100 levels match the pinned Boxoban file` / `m9: OK`; `sh checks/m10.sh` -> `resize redraw and terminal restore OK` / `m10: OK`.
+  - Fresh clone, following the committed README alone (`git clone . /tmp/opencode/qwenban-fresh.ag8Zji`, HEAD `e3d8d1b`), real output:
+    ```text
+    --- git log -1 ---
+    e3d8d1b Release prep: CI runs verify.sh with caches, release tag guard, docs and TRY-IT
+    --- go build -o qwenban . ---
+    build exit=0
+    -rwxrwxr-x 1 openloop openloop 2717699 Dec 20 01:07 qwenban
+    --- ./qwenban --version ---
+    qwenban 0.1.0
+    version exit=0
+    --- ./qwenban --headless --level 1 --moves "" ---
+    ##########
+    ###    . #
+    ## .   $.#
+    ##    .$ #
+    #####    #
+    ####   ###
+    ##### $###
+    #####$ ###
+    #####@####
+    ##########
+    not solved
+    headless exit=0
+    --- ./verify.sh ---
+    verify: go version go1.27.0 linux/amd64
+    verify: gofmt clean
+    verify: go build -o /tmp/opencode/qwenban-verify.KEvW3V/qwenban .
+    verify: go vet ./...
+    verify: go test ./...
+    ok  	github.com/openloop/qwenban	0.002s
+    ok  	github.com/openloop/qwenban/internal/game	0.002s
+    ok  	github.com/openloop/qwenban/internal/levels	0.002s
+    ?   	github.com/openloop/qwenban/internal/tui	[no test files]
+    verify: OK
+    verify exit=0
+    ```
+    Interactive startup from that fresh clone with `openloop play` (bare, Down, Enter, `q`) -> `play: 8 steps passed`.
