@@ -2,6 +2,8 @@ package main
 
 import (
 	"bytes"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -15,7 +17,7 @@ func runCLI(t *testing.T, args ...string) (int, string, string) {
 
 func TestVersion(t *testing.T) {
 	code, out, _ := runCLI(t, "--version")
-	if code != 0 || !strings.Contains(out, "0.1.0") {
+	if code != 0 || !strings.Contains(out, "0.2.0") {
 		t.Fatalf("code=%d out=%q", code, out)
 	}
 }
@@ -71,5 +73,34 @@ func TestHeadlessCaseInsensitiveAndBlocked(t *testing.T) {
 	code, out, _ := runCLI(t, "--headless", "--level", "1", "--moves", "UUUUdddrUUUURdrUlULLLdR")
 	if code != 0 || !strings.HasSuffix(out, "solved\n") {
 		t.Fatalf("solving run: code=%d out=%q", code, out)
+	}
+}
+
+func TestSolveCommand(t *testing.T) {
+	dir := t.TempDir()
+	write := func(name, content string) string {
+		p := filepath.Join(dir, name)
+		if err := os.WriteFile(p, []byte(content), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		return p
+	}
+	code, out, _ := runCLI(t, "solve", write("trivial.xsb", "#####\n#@$.#\n#####\n"))
+	if code != 0 || out != "R\n" {
+		t.Fatalf("trivial: code=%d out=%q", code, out)
+	}
+	code, out, _ = runCLI(t, "solve", write("unsolvable.xsb", "#####\n#@# #\n#$ .#\n#####\n"))
+	if code != 1 || out != "no solution\n" {
+		t.Fatalf("unsolvable: code=%d out=%q", code, out)
+	}
+	code, _, errOut := runCLI(t, "solve", write("empty.xsb", ""))
+	if code != 1 || strings.Count(strings.TrimRight(errOut, "\n"), "\n") != 0 || !strings.Contains(errOut, "empty.xsb") {
+		t.Fatalf("empty: code=%d err=%q", code, errOut)
+	}
+	if code, _, errOut := runCLI(t, "solve"); code != 1 || strings.Count(strings.TrimRight(errOut, "\n"), "\n") != 0 {
+		t.Fatalf("solve no args: code=%d err=%q", code, errOut)
+	}
+	if code, _, errOut := runCLI(t, "play", filepath.Join(dir, "missing.xsb")); code != 1 || !strings.Contains(errOut, "missing.xsb") {
+		t.Fatalf("play missing: code=%d err=%q", code, errOut)
 	}
 }

@@ -14,6 +14,8 @@ import (
 	"golang.org/x/term"
 
 	"github.com/openloop/qwenban/internal/game"
+	"github.com/openloop/qwenban/internal/progress"
+	"github.com/openloop/qwenban/internal/solver"
 )
 
 type keyKind int
@@ -34,16 +36,80 @@ type key struct {
 	r    rune
 }
 
-// Run starts the UI. start is a level number (1-100) to begin on
-// directly, or 0 for the level list. load builds a game for a level.
+// Config describes one set of levels to play: the built-in 100 or
+// a custom level file.
+type Config struct {
+	Title    string // first line of the level list ("qwenban" or a file name)
+	Total    int    // number of levels
+	Load     func(int) (*game.Game, error)
+	Progress *progress.Store // nil disables progress recording
+}
+
+// Run starts the UI for the built-in levels. start is a level
+// number (1-100) to begin on directly, or 0 for the level list.
 func Run(start int, load func(int) (*game.Game, error)) error {
+	return run(Config{Title: "qwenban", Total: 100, Load: load, Progress: progress.Open("builtin")}, start)
+}
+
+// RunFile starts the UI for a custom level file: title is the file
+// name shown in the list, levels are its parsed rows, and source
+// (the absolute path) keys its progress store.
+func RunFile(title string, levels [][]string, source string) error {
+	load := func(n int) (*game.Game, error) {
+		if n < 1 || n > len(levels) {
+			return nil, fmt.Errorf("level %d out of range 1-%d", n, len(levels))
+		}
+		return game.Parse(levels[n-1])
+	}
+	return run(Config{Title: title, Total: len(levels), Load: load, Progress: progress.Open(source)}, 0)
+}
+
+type hintState struct {
+	active bool
+	ok     bool // a solution exists from the current position
+	push   solver.Push
+}
+
+func clearHint(h *hintState) { *h = hintState{} }
+
+func dirWord(d rune) string {
+	switch d {
+	case 'l':
+		return "left"
+	case 'r':
+		return "right"
+	case 'u':
+		return "up"
+	case 'd':
+		return "down"
+	}
+	return string(d)
+}
+
+func markHint(rows []string, p solver.Push) []string {
+	y, x := p.Row-1, p.Col-1
+	if y < 0 || y >= len(rows) {
+		return rows
+	}
+	r := []rune(rows[y])
+	if x < 0 || x >= len(r) {
+		return rows
+	}
+	out := make([]string, len(rows))
+	copy(out, rows)
+	r[x] = 'H'
+	out[y] = string(r)
+	return out
+}
+
+func run(cfg Config, start int) error {
 	if !term.IsTerminal(int(os.Stdin.Fd())) {
 		return fmt.Errorf("interactive mode needs a terminal")
 	}
 	var cur *game.Game
 	curLevel := start
 	if start != 0 {
-		g, err := load(start)
+		g, err := cfg.Load(start)
 		if err != nil {
 			return err
 		}
@@ -72,6 +138,7 @@ func Run(start int, load func(int) (*game.Game, error)) error {
 	if start != 0 {
 		selection = start
 	}
+	hint := &hintState{}
 	draw := func() error {
 		w, h, err := term.GetSize(int(os.Stdout.Fd()))
 		if err != nil {
@@ -79,30 +146,41 @@ func Run(start int, load func(int) (*game.Game, error)) error {
 		}
 		var lines []string
 		if inPlay {
-			lines = append(lines, cur.Rows()...)
+			rows := cur.Rows()
 			moves, pushes := cur.Counts()
-			if cur.Solved() {
+			if hint.active && hint.ok {
+				rows = markHint(rows, hint.push)
+				lines = append(lines, rows...)
+				lines = append(lines, fmt.Sprintf("hint: push the box at row %d, column %d %s", hint.push.Row, hint.push.Col, dirWord(hint.push.Dir)))
+			} else if hint.active {
+				lines = append(lines, rows...)
+				lines = append(lines, "no solution from here: u undo, r restart")
+			} else if cur.Solved() {
+				lines = append(lines, rows...)
 				lines = append(lines, fmt.Sprintf("Solved in %d moves, %d pushes. Enter: next level", moves, pushes))
 			} else {
-				lines = append(lines, fmt.Sprintf("Level %d/100  moves %d  pushes %d", curLevel, moves, pushes))
+				lines = append(lines, rows...)
+				lines = append(lines, fmt.Sprintf("Level %d/%d  moves %d  pushes %d", curLevel, cfg.Total, moves, pushes))
 			}
-			lines = append(lines, "arrows/WASD move  u undo  r restart  Esc list  q quit")
+			if cur.Solved() && cfg.Progress != nil {
+				cfg.Progress.Record(curLevel, moves)
+			}
+			lines = append(lines, "arrows/WASD move  u undo  r restart  Esc list  q quit  h hint")
 		} else {
 			visible := h - 3
 			if visible < 1 {
 				visible = 1
 			}
-			if visible > 100 {
-				visible = 100
+			if visible > cfg.Total {
+				visible = cfg.Total
 			}
 			startIdx := selection - 1
-			if startIdx > 100-visible {
-				startIdx = 100 - visible
+			if startIdx > cfg.Total-visible {
+				startIdx = cfg.Total - visible
 			}
 			if startIdx < 0 {
 				startIdx = 0
 			}
-			// Keep the selection visible.
 			if selection-1 < startIdx {
 				startIdx = selection - 1
 			}
@@ -112,13 +190,19 @@ func Run(start int, load func(int) (*game.Game, error)) error {
 			if startIdx < 0 {
 				startIdx = 0
 			}
-			lines = append(lines, "qwenban", "Select a level (1-100)")
-			for n := startIdx + 1; n <= startIdx+visible && n <= 100; n++ {
+			lines = append(lines, cfg.Title, fmt.Sprintf("Select a level (1-%d)", cfg.Total))
+			for n := startIdx + 1; n <= startIdx+visible && n <= cfg.Total; n++ {
 				mark := "  "
 				if n == selection {
 					mark = "> "
 				}
-				lines = append(lines, fmt.Sprintf("%sLevel %d", mark, n))
+				suffix := ""
+				if cfg.Progress != nil {
+					if best, ok := cfg.Progress.Best(n); ok {
+						suffix = fmt.Sprintf(" \u2713 best %d moves", best)
+					}
+				}
+				lines = append(lines, fmt.Sprintf("%sLevel %d%s", mark, n, suffix))
 			}
 			lines = append(lines, "arrows/W S move  Enter start  q/Esc quit")
 			_ = w
@@ -149,7 +233,7 @@ func Run(start int, load func(int) (*game.Game, error)) error {
 				return nil
 			}
 			if inPlay {
-				quit, err := handlePlay(k, &cur, &curLevel, &selection, &inPlay, load, draw)
+				quit, err := handlePlay(k, &cur, &curLevel, &selection, &inPlay, cfg, hint, draw)
 				if err != nil {
 					return err
 				}
@@ -157,7 +241,7 @@ func Run(start int, load func(int) (*game.Game, error)) error {
 					return nil
 				}
 			} else {
-				quit, err := handleList(k, &cur, &curLevel, &selection, &inPlay, load, draw)
+				quit, err := handleList(k, &cur, &curLevel, &selection, &inPlay, cfg, draw)
 				if err != nil {
 					return err
 				}
@@ -170,10 +254,11 @@ func Run(start int, load func(int) (*game.Game, error)) error {
 }
 
 // handlePlay returns (quit, error). It redraws after state changes.
-func handlePlay(k key, cur **game.Game, curLevel *int, selection *int, inPlay *bool, load func(int) (*game.Game, error), draw func() error) (bool, error) {
+func handlePlay(k key, cur **game.Game, curLevel *int, selection *int, inPlay *bool, cfg Config, hint *hintState, draw func() error) (bool, error) {
 	g := *cur
 	switch k.kind {
 	case keyEsc:
+		clearHint(hint)
 		*inPlay = false
 		*selection = *curLevel
 		return false, draw()
@@ -181,12 +266,13 @@ func handlePlay(k key, cur **game.Game, curLevel *int, selection *int, inPlay *b
 		if !g.Solved() {
 			return false, nil
 		}
-		if *curLevel >= 100 {
+		clearHint(hint)
+		if *curLevel >= cfg.Total {
 			*inPlay = false
 			*selection = 1
 			return false, draw()
 		}
-		next, err := load(*curLevel + 1)
+		next, err := cfg.Load(*curLevel + 1)
 		if err != nil {
 			return false, err
 		}
@@ -195,15 +281,19 @@ func handlePlay(k key, cur **game.Game, curLevel *int, selection *int, inPlay *b
 		return false, draw()
 	case keyUp:
 		g.Move(game.Up)
+		clearHint(hint)
 		return false, draw()
 	case keyDown:
 		g.Move(game.Down)
+		clearHint(hint)
 		return false, draw()
 	case keyLeft:
 		g.Move(game.Left)
+		clearHint(hint)
 		return false, draw()
 	case keyRight:
 		g.Move(game.Right)
+		clearHint(hint)
 		return false, draw()
 	case keyRune:
 		switch k.r {
@@ -211,21 +301,38 @@ func handlePlay(k key, cur **game.Game, curLevel *int, selection *int, inPlay *b
 			return true, nil
 		case 'w', 'W':
 			g.Move(game.Up)
+			clearHint(hint)
 			return false, draw()
 		case 's', 'S':
 			g.Move(game.Down)
+			clearHint(hint)
 			return false, draw()
 		case 'a', 'A':
 			g.Move(game.Left)
+			clearHint(hint)
 			return false, draw()
 		case 'd', 'D':
 			g.Move(game.Right)
+			clearHint(hint)
 			return false, draw()
 		case 'u', 'U':
 			g.Undo()
+			clearHint(hint)
 			return false, draw()
 		case 'r', 'R':
 			g.Restart()
+			clearHint(hint)
+			return false, draw()
+		case 'h', 'H':
+			if !g.Solved() {
+				if res, ok, err := solver.SolveRows(g.Rows()); err == nil {
+					if ok && res.Solution != "" {
+						*hint = hintState{active: true, ok: true, push: res.First}
+					} else if !ok {
+						*hint = hintState{active: true, ok: false}
+					}
+				}
+			}
 			return false, draw()
 		}
 		return false, nil
@@ -234,7 +341,7 @@ func handlePlay(k key, cur **game.Game, curLevel *int, selection *int, inPlay *b
 }
 
 // handleList returns (quit, error).
-func handleList(k key, cur **game.Game, curLevel *int, selection *int, inPlay *bool, load func(int) (*game.Game, error), draw func() error) (bool, error) {
+func handleList(k key, cur **game.Game, curLevel *int, selection *int, inPlay *bool, cfg Config, draw func() error) (bool, error) {
 	switch k.kind {
 	case keyEsc:
 		return true, nil
@@ -244,12 +351,12 @@ func handleList(k key, cur **game.Game, curLevel *int, selection *int, inPlay *b
 		}
 		return false, draw()
 	case keyDown:
-		if *selection < 100 {
+		if *selection < cfg.Total {
 			*selection++
 		}
 		return false, draw()
 	case keyEnter:
-		g, err := load(*selection)
+		g, err := cfg.Load(*selection)
 		if err != nil {
 			return false, err
 		}
@@ -267,7 +374,7 @@ func handleList(k key, cur **game.Game, curLevel *int, selection *int, inPlay *b
 			}
 			return false, draw()
 		case 's', 'S':
-			if *selection < 100 {
+			if *selection < cfg.Total {
 				*selection++
 			}
 			return false, draw()

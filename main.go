@@ -7,22 +7,31 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
 	"strings"
 
 	"github.com/openloop/qwenban/internal/game"
+	"github.com/openloop/qwenban/internal/levelfile"
 	"github.com/openloop/qwenban/internal/levels"
+	"github.com/openloop/qwenban/internal/solver"
 	"github.com/openloop/qwenban/internal/tui"
 )
 
 // version is set at release time via -ldflags "-X main.version=vX.Y.Z";
 // the default is the current release version.
-var version = "0.1.0"
+var version = "0.2.0"
 
 func main() {
 	os.Exit(run(os.Args[1:], os.Stdout, os.Stderr))
 }
 
 func run(args []string, stdout, stderr io.Writer) int {
+	if len(args) > 0 && (args[0] == "solve" || args[0] == "play") {
+		if args[0] == "solve" {
+			return runSolve(args[1:], stdout, stderr)
+		}
+		return runPlay(args[1:], stdout, stderr)
+	}
 	fs := flag.NewFlagSet("qwenban", flag.ContinueOnError)
 	var (
 		level    int
@@ -37,6 +46,12 @@ func run(args []string, stdout, stderr io.Writer) int {
 	// Capture flag errors so they become a single line, not usage text.
 	var flagErr bytes.Buffer
 	fs.SetOutput(&flagErr)
+	fs.Usage = func() {
+		fmt.Fprintln(fs.Output(), "Usage of qwenban:")
+		fmt.Fprintln(fs.Output(), "  qwenban solve <level-file>  print a solution for the first level")
+		fmt.Fprintln(fs.Output(), "  qwenban play <level-file>   play a level file interactively")
+		fs.PrintDefaults()
+	}
 	if err := fs.Parse(args); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
 			fmt.Fprint(stdout, flagErr.String())
@@ -138,6 +153,59 @@ func runHeadless(level int, moves string, stdout, stderr io.Writer) int {
 		fmt.Fprintln(stdout, "solved")
 	} else {
 		fmt.Fprintln(stdout, "not solved")
+	}
+	return 0
+}
+
+// runSolve implements `qwenban solve <level-file>`: it solves the
+// first level in a standard Sokoban file and prints the solution
+// as one line of l u r d (upper case for pushes). When the level
+// cannot be solved it prints "no solution" and exits 1.
+func runSolve(args []string, stdout, stderr io.Writer) int {
+	if len(args) != 1 {
+		fmt.Fprintln(stderr, "qwenban: solve requires exactly one level file")
+		return 1
+	}
+	file := args[0]
+	levels, err := levelfile.Load(file)
+	if err != nil {
+		fmt.Fprintf(stderr, "qwenban: %v\n", err)
+		return 1
+	}
+	res, ok, err := solver.SolveRows(levels[0])
+	if err != nil {
+		fmt.Fprintf(stderr, "qwenban: %s: level 1: %s\n", file, strings.TrimPrefix(err.Error(), "solver: "))
+		return 1
+	}
+	if !ok {
+		fmt.Fprintln(stdout, "no solution")
+		return 1
+	}
+	fmt.Fprintln(stdout, res.Solution)
+	return 0
+}
+
+// runPlay implements `qwenban play <level-file>`: it opens the
+// level list for the levels in that file and plays them like the
+// built-in ones. Bad files are rejected before any terminal work.
+func runPlay(args []string, stdout, stderr io.Writer) int {
+	if len(args) != 1 {
+		fmt.Fprintln(stderr, "qwenban: play requires exactly one level file")
+		return 1
+	}
+	file := args[0]
+	levels, err := levelfile.Load(file)
+	if err != nil {
+		fmt.Fprintf(stderr, "qwenban: %v\n", err)
+		return 1
+	}
+	source := file
+	if abs, err := filepath.Abs(file); err == nil {
+		source = abs
+	}
+	if err := tui.RunFile(filepath.Base(file), levels, source); err != nil {
+		fmt.Fprintf(stderr, "qwenban: %v\n", err)
+		return 1
 	}
 	return 0
 }
