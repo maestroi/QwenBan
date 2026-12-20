@@ -24,7 +24,9 @@ First release.
 - Headless mode: `--headless --level N --moves <moves>` prints the
   final board and `solved` / `not solved`.
 - `--level N` to start directly and `--version`; invalid levels and
-  unknown flags give a one-line error and exit code 1.
-- CI on push and pull request (build, vet, test, gofmt, headless
-  smoke tests) and a tag-triggered release workflow building the
-  linux/amd64 binary.
+  unknown flags give a one-line error and exit code 1. `--help` /
+  `-h` prints usage and exits 0.
+- CI on push and pull request (`./verify.sh`, build, vet, test,
+  gofmt, headless smoke tests, with Go caches) and a tag-triggered
+  release workflow building the linux/amd64 binary; the tag must
+  match the version in `main.go`.

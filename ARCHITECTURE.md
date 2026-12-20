@@ -1,30 +1,73 @@
 # Architecture — qwenban
 
-Status: greenfield — no Go code, `go.mod`, tests, or CI yet; only the docs, `verify.sh`, `.gitignore`. Everything below is to be created.
+One Go module at the root (`github.com/openloop/qwenban`, Go 1.27),
+built with `go build -o qwenban .`. Standard library only, plus
+`golang.org/x/term` for raw terminal mode.
 
-## Modules — one Go module at root; `go build -o qwenban .`
-- `main` (root): CLI flags, `--version`/`--headless`, dispatch, exit codes; wiring only.
-- `internal/game`: pure Sokoban core — parse, move/push, undo, restart, solved, counters, row rendering. No I/O or terminal.
-- `internal/levels`: embed/load the 100 built-in Boxoban puzzles (level N = puzzle N-1); no game logic.
-- `internal/tui`: raw-mode alternate-screen UI — level list, play screen, keys, resize redraw, terminal restore; uses `game` via callback only.
+## Modules
+
+- `main` (root, `main.go`): CLI flags (`--level`, `--headless`,
+  `--moves`, `--version`, plus Go's `-h`/`--help`), one-line errors
+  with exit code 1 for bad input, headless dispatch, and the default
+  version `0.1.0` (overridden at release time with
+  `-ldflags "-X main.version=<tag>"`). Wiring only.
+- `internal/game`: pure Sokoban core — parse, move/push, undo,
+  restart, solved, counters, row rendering. No I/O or terminal.
+  History is a stack of snapshots, so `Undo` restores a pushed box
+  and the counters exactly.
+- `internal/levels`: embed/load the 100 built-in Boxoban puzzles
+  (level N = puzzle N-1 of `unfiltered/test/000.txt` at commit
+  `78011d8c86ad423bfb2e1005012393b4c3c24409`). No game logic; the
+  data lives in `data/levels.txt` with the upstream Apache-2.0
+  `LICENSE` next to it, embedded at build time and never fetched
+  at runtime.
+- `internal/tui`: raw-mode alternate-screen UI — level list, play
+  screen, keys, resize redraw (SIGWINCH), terminal restore on every
+  exit path (cursor shown, alternate screen left). Uses `internal/game`
+  only through `*game.Game` values from the loader callback.
 
 ## Interfaces
+
 ```go
-type Dir rune // 'u','d','l','r'; case handled by callers
-type Game struct{ /* unexported */ }
-func Parse(rows []string) (*Game, error) // internal/game
-func (g *Game) Move(d Dir) bool // false = blocked, no count
-func (g *Game) Undo() bool
+type Dir rune // 'u', 'd', 'l', 'r' (Up, Down, Left, Right)
+func Parse(rows []string) (*Game, error)          // internal/game
+func (g *Game) Move(d Dir) bool                   // false = blocked, no count
+func (g *Game) Undo() bool                        // false = nothing to undo
 func (g *Game) Restart()
 func (g *Game) Solved() bool
 func (g *Game) Counts() (moves, pushes int)
-func (g *Game) Rows() []string // 10 rows, standard characters
-func Load(n int) ([]string, error) // internal/levels; 1-100
-func Run(start int, load func(int) (*game.Game, error)) error // internal/tui; start=0 means list
+func (g *Game) Rows() []string                    // 10 rows, standard characters
+
+const Count = 100
+func Load(n int) ([]string, error)                // internal/levels; 1-100
+
+func Run(start int, load func(int) (*game.Game, error)) error // internal/tui
+// start = 0 means the level list; otherwise start directly at that level.
 ```
 
+Headless mode (`main.runHeadless`) validates every move letter before
+playing anything, so a bad letter is a one-line error with no board
+printed; blocked moves do nothing, as in the game.
+
 ## Dependencies
-`main -> game, levels, tui`; `tui -> game` (callback); `levels ->` stdlib only; `game ->` stdlib only. Core never imports a frontend, `levels`, or `x/term`.
+
+`main -> game, levels, tui`; `tui -> game` (loader callback);
+`levels ->` stdlib only; `game ->` stdlib only. The core never imports
+a frontend, `levels`, or `x/term`.
 
 ## Tests, checks, reference data
-Tests beside code (`internal/game/*_test.go`, `internal/levels/*_test.go`). Checks: `verify.sh` + `.github/workflows/ci.yml` (build/vet/test/gofmt, headless smoke). Reference data: `internal/levels/data/` — first 100 puzzles of pinned Boxoban `unfiltered/test/000.txt` plus Apache-2.0 `LICENSE`, embedded, never fetched at runtime.
+
+Tests beside code (`main_test.go`, `internal/game/*_test.go`,
+`internal/levels/*_test.go`; `internal/tui` has no test files).
+`./verify.sh` runs gofmt, `go build`, `go vet` and `go test ./...`.
+Acceptance checks live in `checks/m1.sh` … `m11.sh` (driving the
+binary with `openloop play` where a terminal is needed) and are not
+part of `verify.sh`. CI (`.github/workflows/ci.yml`) runs
+`./verify.sh` plus the individual build/vet/test/gofmt and headless
+smoke checks on push and pull request; the release workflow
+(`.github/workflows/release.yml`) builds linux/amd64 from a `v*` tag
+whose version must match `main.go` and publishes the matching
+CHANGELOG section as the release notes. Reference data:
+`internal/levels/data/` — first 100 puzzles of pinned Boxoban
+`unfiltered/test/000.txt` plus Apache-2.0 `LICENSE`, embedded,
+never fetched at runtime.

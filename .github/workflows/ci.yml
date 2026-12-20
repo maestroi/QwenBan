@@ -12,6 +12,16 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version: "1.27"
+          cache: true
+      - name: Cache the Go build
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/go-build
+          key: go-build-${{ runner.os }}-${{ hashFiles('go.mod', 'go.sum') }}
+          restore-keys: |
+            go-build-${{ runner.os }}-
+      - name: verify
+        run: ./verify.sh
       - name: go build
         run: go build -o qwenban .
       - name: go vet
