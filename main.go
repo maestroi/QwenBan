@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"errors"
 	"flag"
 	"fmt"
 	"io"
@@ -37,6 +38,10 @@ func run(args []string, stdout, stderr io.Writer) int {
 	var flagErr bytes.Buffer
 	fs.SetOutput(&flagErr)
 	if err := fs.Parse(args); err != nil {
+		if errors.Is(err, flag.ErrHelp) {
+			fmt.Fprint(stdout, flagErr.String())
+			return 0
+		}
 		msg := strings.TrimSpace(flagErr.String())
 		if msg == "" {
 			msg = err.Error()
