@@ -1,0 +1,31 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.27"
+      - name: go build
+        run: go build -o qwenban .
+      - name: go vet
+        run: go vet ./...
+      - name: go test
+        run: go test ./...
+      - name: gofmt
+        run: test -z "$(gofmt -l .)"
+      - name: headless smoke
+        run: |
+          ./qwenban --headless --level 1 --moves "" | tail -1 | grep -qx 'not solved'
+          ./qwenban --headless --level 1 --moves UUUUdddrUUUURdrUlULLLdR | tail -1 | grep -qx 'solved'
+          ./qwenban --headless --level 100 --moves rurrDrdLdDuuLUlDDlDldR | tail -1 | grep -qx 'solved'
+          ./qwenban --headless --level 1 --moves l > /tmp/lower.txt
+          ./qwenban --headless --level 1 --moves L > /tmp/upper.txt
+          diff /tmp/lower.txt /tmp/upper.txt
+          rm -f qwenban

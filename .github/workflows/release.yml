@@ -1,0 +1,44 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.27"
+      - name: Build linux amd64 binary with the tag as version
+        env:
+          GOOS: linux
+          GOARCH: amd64
+          CGO_ENABLED: "0"
+        run: |
+          go build -trimpath -ldflags "-s -w -X main.version=${GITHUB_REF_NAME}" -o qwenban .
+      - name: Extract the CHANGELOG section for this version as notes
+        run: |
+          python3 - "$GITHUB_REF_NAME" <<'PY'
+          import sys, pathlib
+          version = sys.argv[1].lstrip("v")
+          text = pathlib.Path("CHANGELOG.md").read_text()
+          marker = f"## [{version}]"
+          start = text.index(marker)
+          rest = text[start:]
+          end = rest.find("\n## [", 1)
+          notes = rest if end == -1 else rest[:end]
+          # Drop the heading line itself.
+          notes = notes.split("\n", 1)[1].strip() + "\n"
+          pathlib.Path("notes.md").write_text(notes)
+          PY
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" qwenban --notes-file notes.md
