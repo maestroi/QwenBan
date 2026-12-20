@@ -1,9 +1,13 @@
 package main
 
 import (
+	"bufio"
+	"bytes"
+	"strings"
 	"testing"
 
 	"qwenban/levels"
+	"qwenban/progress"
 	"qwenban/sokoban"
 )
 
@@ -97,5 +101,96 @@ func TestListNavigation(t *testing.T) {
 	}
 	if !u.handle(keyQuit) {
 		t.Error("q: want quit")
+	}
+}
+
+// wikiSrc is a one-level file source for UI tests: the Wiki example.
+func wikiSrc() *fileSrc {
+	return &fileSrc{path: "/tmp/opencode/t.xsb", levels: [][]string{{"#####", "#@$.#", "#####"}}}
+}
+
+func testUIWith(t *testing.T, src source) (*ui, *bytes.Buffer) {
+	t.Helper()
+	var buf bytes.Buffer
+	u := &ui{src: src, keys: make(chan byte, 16), out: bufio.NewWriter(&buf)}
+	if err := u.startLevel(1); err != nil {
+		t.Fatalf("startLevel: %v", err)
+	}
+	return u, &buf
+}
+
+// TestHintNamesThePush: h on the Wiki example marks the box and names the
+// push (row 2, column 3, right — 1-based).
+func TestHintNamesThePush(t *testing.T) {
+	u, buf := testUIWith(t, wikiSrc())
+	if u.handle(keyHint) {
+		t.Fatal("h: want no quit")
+	}
+	if want := "hint: push the box at row 2, column 3 right"; u.hintMsg != want {
+		t.Errorf("hintMsg = %q, want %q", u.hintMsg, want)
+	}
+	if u.hintAt == nil || u.hintAt.Row != 1 || u.hintAt.Col != 2 || u.hintAt.Dir.String() != "r" {
+		t.Errorf("hintAt = %+v", u.hintAt)
+	}
+	u.draw() // the screen marks the box with H
+	u.out.Flush()
+	if !strings.Contains(buf.String(), "#@H.#") {
+		t.Errorf("board does not mark the hint box:\n%s", buf.String())
+	}
+}
+
+// TestHintNoSolutionFromStuckPosition: from a position that cannot be solved
+// any more, h says so.
+func TestHintNoSolutionFromStuckPosition(t *testing.T) {
+	src := &fileSrc{path: "dead.xsb", levels: [][]string{{"#####", "#$  #", "#  @#", "#  .#", "#####"}}}
+	u, _ := testUIWith(t, src)
+	u.handle(keyHint)
+	if want := "no solution from here: u undo, r restart"; u.hintMsg != want {
+		t.Errorf("hintMsg = %q, want %q", u.hintMsg, want)
+	}
+	if u.hintAt != nil {
+		t.Errorf("hintAt = %+v, want nil", u.hintAt)
+	}
+}
+
+// TestHintClearedByMove: a move drops the hint; h from the new position
+// hints again.
+func TestHintClearedByMove(t *testing.T) {
+	u, _ := testUIWith(t, wikiSrc())
+	u.handle(keyHint)
+	u.handle(keyRight) // the push solves the level
+	if u.hintMsg != "" || u.hintAt != nil {
+		t.Error("hint survived a move")
+	}
+}
+
+// TestSolvedRecordsBest: solving a level stores its result in the store.
+func TestSolvedRecordsBest(t *testing.T) {
+	dir := t.TempDir()
+	t.Setenv("XDG_DATA_HOME", dir)
+	store, err := progress.Open("t.xsb")
+	if err != nil {
+		t.Fatal(err)
+	}
+	u, _ := testUIWith(t, wikiSrc())
+	u.store = store
+	u.handle(keyRight) // push: solved in 1 move, 1 push
+	if !u.board.Solved() {
+		t.Fatal("want solved")
+	}
+	b, ok := store.Best(1)
+	if !ok || b.Moves != 1 || b.Pushes != 1 {
+		t.Errorf("best = %+v %v, want 1/1", b, ok)
+	}
+}
+
+// TestFileSrcTitle: the list is titled by the file name, numbered from 1.
+func TestFileSrcTitle(t *testing.T) {
+	s := wikiSrc()
+	if want := "qwenban - t.xsb  levels 1-1"; s.Title() != want {
+		t.Errorf("Title = %q, want %q", s.Title(), want)
+	}
+	if s.Count() != 1 {
+		t.Errorf("Count = %d", s.Count())
 	}
 }

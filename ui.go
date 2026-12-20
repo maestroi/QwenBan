@@ -2,9 +2,11 @@ package main
 
 import (
 	"bufio"
+	"errors"
 	"fmt"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"strings"
 	"syscall"
 	"time"
@@ -13,7 +15,9 @@ import (
 	"golang.org/x/term"
 
 	"qwenban/levels"
+	"qwenban/progress"
 	"qwenban/sokoban"
+	"qwenban/solver"
 )
 
 // key is one parsed key press.
@@ -28,24 +32,69 @@ const (
 	keyEnter
 	keyUndo
 	keyRestart
+	keyHint // h: show the next push from here
 	keyEsc  // lone Esc: quits from the list, goes to the list from a level
 	keyQuit // q from anywhere
 )
 
-// ui holds the terminal state: which view is shown, the selection in the
-// list, and the board in play.
-type ui struct {
-	sel   int // 0-based selected level in the list
-	level int // 1-based level being played, 0 = list
-	board *sokoban.Board
-	keys  chan byte // bytes read from stdin by a goroutine
-	out   *bufio.Writer
+// source is a level set the UI can play: the built-in levels or a level file.
+type source interface {
+	Title() string
+	Count() int
+	Rows(n int) ([]string, error) // 1-based
 }
 
-// runUI plays the game in the terminal. startLevel 0 opens the level list;
-// 1..100 starts that level directly. It restores the terminal (screen,
-// cursor, raw mode) before returning, however it ends.
-func runUI(startLevel int) error {
+// builtinSrc is the 100 embedded Boxoban levels.
+type builtinSrc struct{}
+
+func (builtinSrc) Title() string                { return "qwenban - levels 1-100 (Boxoban)" }
+func (builtinSrc) Count() int                   { return levels.Count() }
+func (builtinSrc) Rows(n int) ([]string, error) { return levels.Level(n) }
+
+// fileSrc is a level file played with `qwenban play FILE`.
+type fileSrc struct {
+	path   string
+	levels [][]string
+}
+
+func (s *fileSrc) Title() string {
+	return fmt.Sprintf("qwenban - %s  levels 1-%d", filepath.Base(s.path), len(s.levels))
+}
+func (s *fileSrc) Count() int { return len(s.levels) }
+func (s *fileSrc) Rows(n int) ([]string, error) {
+	if n < 1 || n > len(s.levels) {
+		return nil, fmt.Errorf("level %d out of range 1-%d", n, len(s.levels))
+	}
+	return s.levels[n-1], nil
+}
+
+// ui holds the terminal state: which view is shown, the selection in the
+// list, the board in play, the current hint and the progress store.
+type ui struct {
+	src     source // nil: the built-in levels
+	store   *progress.Store
+	sel     int // 0-based selected level in the list
+	level   int // 1-based level being played, 0 = list
+	board   *sokoban.Board
+	hintMsg string       // status line override while a hint shows
+	hintAt  *solver.Push // the box the hint marks, nil when none
+	keys    chan byte    // bytes read from stdin by a goroutine
+	out     *bufio.Writer
+}
+
+// srcOrDefault returns the level set: the UI's source, or the built-ins.
+func (u *ui) srcOrDefault() source {
+	if u.src == nil {
+		return builtinSrc{}
+	}
+	return u.src
+}
+
+// runUI plays the game in the terminal: src nil means the built-in levels,
+// startLevel 0 opens the level list, 1.. starts that level directly. It
+// restores the terminal (screen, cursor, raw mode) before returning, however
+// it ends.
+func runUI(src source, store *progress.Store, startLevel int) error {
 	fd := int(os.Stdin.Fd())
 	if !term.IsTerminal(fd) {
 		return fmt.Errorf("not a terminal; use --headless --level N --moves ... to play scripted")
@@ -54,7 +103,7 @@ func runUI(startLevel int) error {
 	if err != nil {
 		return fmt.Errorf("raw mode: %w", err)
 	}
-	u := &ui{keys: make(chan byte, 256), out: bufio.NewWriter(os.Stdout)}
+	u := &ui{src: src, store: store, keys: make(chan byte, 256), out: bufio.NewWriter(os.Stdout)}
 	defer func() {
 		u.out.Flush()
 		term.Restore(fd, old)
@@ -118,6 +167,8 @@ func (u *ui) parseKey(b byte) key {
 		return keyUndo
 	case 'r', 'R':
 		return keyRestart
+	case 'h', 'H':
+		return keyHint
 	case 'w', 'W':
 		return keyUp
 	case 's', 'S':
@@ -164,6 +215,7 @@ func (u *ui) handle(k key) bool {
 			return true // Esc quits from the list
 		}
 		u.level = 0 // Esc from a level: back to the list
+		u.clearHint()
 		return false
 	case keyQuit:
 		return true
@@ -175,7 +227,7 @@ func (u *ui) handle(k key) bool {
 				u.sel--
 			}
 		case keyDown:
-			if u.sel < levels.Count()-1 {
+			if n := u.srcOrDefault().Count() - 1; u.sel < n {
 				u.sel++
 			}
 		case keyEnter:
@@ -188,20 +240,24 @@ func (u *ui) handle(k key) bool {
 	// level view
 	switch k {
 	case keyUp:
-		u.board.Move(sokoban.Up)
+		u.applyMove(sokoban.Up)
 	case keyDown:
-		u.board.Move(sokoban.Down)
+		u.applyMove(sokoban.Down)
 	case keyLeft:
-		u.board.Move(sokoban.Left)
+		u.applyMove(sokoban.Left)
 	case keyRight:
-		u.board.Move(sokoban.Right)
+		u.applyMove(sokoban.Right)
 	case keyUndo:
 		u.board.Undo() // works after solved too
+		u.clearHint()
 	case keyRestart:
 		u.board.Restart()
+		u.clearHint()
+	case keyHint:
+		u.showHint()
 	case keyEnter:
-		if u.board.Solved() { // next level; after 100, back to the list
-			if u.level >= levels.Count() {
+		if u.board.Solved() { // next level; after the last, back to the list
+			if u.level >= u.srcOrDefault().Count() {
 				u.level = 0
 			} else {
 				if err := u.startLevel(u.level + 1); err != nil {
@@ -213,9 +269,75 @@ func (u *ui) handle(k key) bool {
 	return false
 }
 
+// applyMove steps the board, clears the hint and records a new best when the
+// move solves the level.
+func (u *ui) applyMove(m sokoban.Move) {
+	u.clearHint()
+	was := u.board.Solved()
+	u.board.Move(m)
+	if !was && u.board.Solved() {
+		u.recordBest()
+	}
+}
+
+// recordBest saves the solved level's result when it is a new best.
+func (u *ui) recordBest() {
+	if u.store == nil {
+		return
+	}
+	if _, err := u.store.Record(u.level, u.board.Moves(), u.board.Pushes()); err != nil {
+		// progress is best effort: the game keeps playing without it
+		_ = err
+	}
+}
+
+// showHint solves from the current position and marks the next push: the
+// status line names it and the board marks its box. From a position that
+// cannot be solved any more it says so.
+func (u *ui) showHint() {
+	if u.board.Solved() {
+		return // nothing to hint: the solved line stays
+	}
+	push, err := solver.PushFrom(u.board.Rows())
+	switch {
+	case err == nil:
+		u.hintAt = &push
+		u.hintMsg = fmt.Sprintf("hint: push the box at row %d, column %d %s",
+			push.Row+1, push.Col+1, dirName(push.Dir))
+	case errors.Is(err, solver.ErrNoSolution):
+		u.hintAt = nil
+		u.hintMsg = "no solution from here: u undo, r restart"
+	default:
+		u.hintAt = nil
+		u.hintMsg = "" // a position the solver cannot read: no hint
+	}
+}
+
+// dirName names a move the way the hint status line does.
+func dirName(m sokoban.Move) string {
+	switch m {
+	case sokoban.Up:
+		return "up"
+	case sokoban.Down:
+		return "down"
+	case sokoban.Left:
+		return "left"
+	case sokoban.Right:
+		return "right"
+	}
+	return "?"
+}
+
+// clearHint drops any shown hint; every move, undo, restart and level change
+// does, so a hint never outlives the position it described.
+func (u *ui) clearHint() {
+	u.hintMsg = ""
+	u.hintAt = nil
+}
+
 // startLevel loads level n (1-based) into play.
 func (u *ui) startLevel(n int) error {
-	rows, err := levels.Level(n)
+	rows, err := u.srcOrDefault().Rows(n)
 	if err != nil {
 		return err
 	}
@@ -226,6 +348,7 @@ func (u *ui) startLevel(n int) error {
 	u.board = board
 	u.level = n
 	u.sel = n - 1
+	u.clearHint()
 	return nil
 }
 
@@ -243,14 +366,16 @@ func (u *ui) draw() {
 	u.out.Flush()
 }
 
-// drawList shows levels 1..100 with the selection, a window around it.
+// drawList shows the levels with the selection and their best results, a
+// window around the selection.
 func (u *ui) drawList(sb *strings.Builder) {
 	h, _ := winsize()
 	window := h - 4 // title, blank, blank, hint line
 	if window < 1 {
 		window = 1
 	}
-	total := levels.Count()
+	src := u.srcOrDefault()
+	total := src.Count()
 	start := u.sel - window/2
 	if start < 0 {
 		start = 0
@@ -261,28 +386,42 @@ func (u *ui) drawList(sb *strings.Builder) {
 			start = 0
 		}
 	}
-	fmt.Fprintf(sb, "qwenban - levels 1-%d (Boxoban)\r\n\r\n", total)
+	fmt.Fprintf(sb, "%s\r\n\r\n", src.Title())
 	for n := start + 1; n <= start+window && n <= total; n++ {
 		mark := "  "
 		if n-1 == u.sel {
 			mark = "> "
 		}
-		fmt.Fprintf(sb, "%s%3d\r\n", mark, n)
+		best := ""
+		if u.store != nil {
+			if b, ok := u.store.Best(n); ok {
+				best = fmt.Sprintf(" ✓ best %d moves", b.Moves)
+			}
+		}
+		fmt.Fprintf(sb, "%s%3d%s\r\n", mark, n, best)
 	}
 	sb.WriteString("\r\nup/down or W/S select  Enter play  q or Esc quit")
 }
 
-// drawLevel shows the board, the status line and the key line.
+// drawLevel shows the board, the status line and the key line. A shown hint
+// replaces the status line and marks its box on the board.
 func (u *ui) drawLevel(sb *strings.Builder) {
-	if u.board.Solved() {
+	switch {
+	case u.hintMsg != "":
+		fmt.Fprintf(sb, "%s\r\n", u.hintMsg)
+	case u.board.Solved():
 		fmt.Fprintf(sb, "Solved in %d moves, %d pushes. Enter: next level\r\n", u.board.Moves(), u.board.Pushes())
-	} else {
-		fmt.Fprintf(sb, "Level %d/100  moves %d  pushes %d\r\n", u.level, u.board.Moves(), u.board.Pushes())
+	default:
+		fmt.Fprintf(sb, "Level %d/%d  moves %d  pushes %d\r\n",
+			u.level, u.srcOrDefault().Count(), u.board.Moves(), u.board.Pushes())
 	}
-	for _, row := range u.board.Rows() {
+	for r, row := range u.board.Rows() {
+		if u.hintAt != nil && r == u.hintAt.Row {
+			row = row[:u.hintAt.Col] + "H" + row[u.hintAt.Col+1:]
+		}
 		fmt.Fprintf(sb, "%s\r\n", row)
 	}
-	sb.WriteString("arrows/WASD move  u undo  r restart  Esc list  q quit")
+	sb.WriteString("arrows/WASD move  u undo  r restart  Esc list  q quit  h hint")
 }
 
 // winsize returns the terminal size in rows and cols, for drawing; it falls
