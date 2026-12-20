@@ -1,0 +1,55 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - name: Build linux amd64 binary
+        env:
+          CGO_ENABLED: "0"
+          GOOS: linux
+          GOARCH: amd64
+        run: |
+          tag="${GITHUB_REF_NAME}"
+          go build -trimpath -ldflags "-s -w -X main.version=${tag}" -o qwenban-linux-amd64 .
+          ./qwenban-linux-amd64 --version | grep -qF "$tag"
+
+      - name: Extract CHANGELOG section for the tag
+        run: |
+          tag="${GITHUB_REF_NAME}"
+          ver="${tag#v}"
+          awk -v ver="$ver" '
+            $0 ~ "^## +\\[?" ver "\\]?([^0-9A-Za-z.-]|$)" { on = 1; print; next }
+            on && /^## / { exit }
+            on { print }
+          ' CHANGELOG.md > release-notes.md
+          if ! grep -q '[^[:space:]]' release-notes.md; then
+            echo "CHANGELOG.md has no section for $ver" >&2
+            exit 1
+          fi
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="${GITHUB_REF_NAME}"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" qwenban-linux-amd64 --clobber
+            gh release edit "$tag" --title "$tag" --notes-file release-notes.md
+          else
+            gh release create "$tag" qwenban-linux-amd64 --title "$tag" --notes-file release-notes.md --verify-tag
+          fi
