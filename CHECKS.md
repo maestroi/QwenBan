@@ -12,3 +12,14 @@ milestone holds, judged from the product (run it, drive it with
 - **m6** (M6): `sh checks/m6.sh`
 - **m7** (M7): `sh checks/m7.sh`
 - **m8** (M8): `sh checks/m8.sh`
+
+Goal 2 (solver, hints, own level files, progress) — prefix `g2`:
+
+- **g2m1** (M1): `sh checks/g2m1.sh`
+- **g2m2** (M2): `sh checks/g2m2.sh`
+- **g2m3** (M3): `sh checks/g2m3.sh`
+- **g2m4** (M4): `sh checks/g2m4.sh`
+- **g2m5** (M5): `sh checks/g2m5.sh`
+- **g2m6** (M6): `sh checks/g2m6.sh`
+- **g2m7** (M7): `sh checks/g2m7.sh`
+- **g2m8** (M8): `sh checks/g2m8.sh`

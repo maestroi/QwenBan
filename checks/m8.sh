@@ -1,12 +1,16 @@
 #!/bin/sh
 # M8: CI and release workflows exist (no merge or tag needed); a local build
-# carrying version 0.1.0 makes --version print 0.1.0; README documents
-# install, keys, headless, level source and licence.
+# prints its manifest version via --version; README documents install, keys,
+# headless, level source and licence.
 cd "$(dirname "$0")/.." || exit 1
 
 go build -o qwenban . || { echo "m8: build failed"; exit 1; }
 
-./qwenban --version | grep -q '0\.1\.0' || { echo "m8: --version does not print 0.1.0"; exit 1; }
+# the local build prints the manifest version (0.1.0 when written, whatever
+# main.go carries now)
+VER=$(sed -n 's/^var version = "\(.*\)"$/\1/p' main.go)
+[ -n "$VER" ] || { echo "m8: no version in main.go"; exit 1; }
+./qwenban --version | grep -q "$VER" || { echo "m8: --version does not print the manifest version $VER"; exit 1; }
 
 # CI workflow: push and PR, ./verify.sh (build/vet/gofmt/test) + headless
 grep -q 'pull_request' .github/workflows/ci.yml || { echo "m8: ci.yml lacks pull_request"; exit 1; }

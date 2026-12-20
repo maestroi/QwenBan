@@ -21,3 +21,16 @@ jobs:
           ./qwenban --headless --level 50 --moves "" | tail -n1 | grep -qx "not solved"
           # a bad move letter fails with exit 1
           ! ./qwenban --headless --level 1 --moves x
+      - name: Solver on a puzzle of each set
+        run: |
+          set -e
+          BASE=https://raw.githubusercontent.com/google-deepmind/boxoban-levels/78011d8c86ad423bfb2e1005012393b4c3c24409
+          curl -sfL -o unfiltered.txt "$BASE/unfiltered/test/000.txt"
+          curl -sfL -o hard.txt "$BASE/hard/000.txt"
+          awk '/^; 0$/{f=1;next} f&&NF{print} f&&!NF{exit}' unfiltered.txt > p0.xsb
+          awk '/^; 0$/{f=1;next} f&&NF{print} f&&!NF{exit}' hard.txt > p1.xsb
+          for f in p0.xsb p1.xsb; do
+            sol=$(./qwenban solve "$f")
+            echo "$f: $(printf '%s' "$sol" | wc -c) moves"
+            ./qwenban --headless --file "$f" --level 1 --moves "$sol" | tail -n1 | grep -qx solved
+          done

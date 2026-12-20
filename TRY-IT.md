@@ -1,10 +1,8 @@
 # TRY-IT
 
-Check this goal yourself, as a person. Terminal 100x40 unless noted. Screens
-quoted from the blind first play live under
-`.git/openloop-evidence/ux/1220-0647-First-play-a-fresh-tester/` (written
-here `E/`); real command output lives in NOTES.md (`[solo] 2026-12-20`,
-`[ux] 1220-0647`, `[devops] 1220-0650`).
+Check this goal yourself, as a person. Terminal 100x40 unless noted. Every
+step below was run for real; the quoted output is what it printed (NOTES.md,
+`[solo]` block for 2026-12-20, and the checks named in each step).
 
 ## What to install
 
@@ -14,211 +12,131 @@ Build from source with Go 1.27 or newer:
 go build -o qwenban .
 ```
 
-No output; `./qwenban` exists. (Once `v0.1.0` is tagged, the Releases page
+No output; `./qwenban` exists. (Once `v0.2.0` is tagged, the Releases page
 also carries `qwenban-linux-amd64.tar.gz` — download, `tar xzf`, run
 `./qwenban`.)
 
 ## Steps
 
-1. Version:
+1. Version (checks/g2m8.sh):
 
    ```sh
    ./qwenban --version
    ```
 
    ```
-   qwenban 0.1.0
+   qwenban 0.2.0
    ```
 
-   Exit code 0 (NOTES `[solo]`).
-
-2. Guard rails — one-line errors, exit 1, never a panic (NOTES `[solo]`,
-   re-run `[devops]`):
+2. The solver on the Sokoban Wiki's example level (checks/g2m2.sh):
 
    ```sh
-   ./qwenban --level 0; echo $?
+   printf '#####\n#@$.#\n#####\n' > /tmp/opencode/t.xsb
+   ./qwenban solve /tmp/opencode/t.xsb; echo $?
    ```
 
    ```
-   qwenban: level 0 out of range 1-100
-   1
+   R
+   0
    ```
 
-   and `./qwenban --bogus; echo $?` prints `qwenban: unknown flag --bogus`
-   then `1`.
-
-3. Headless, untouched board of level 1 (Success looks like #3) — the 10
-   level rows with the standard characters, then `not solved`, exit 0
-   (`checks/m3.sh`, NOTES `[solo]`):
+   One line of `l u r d` letters, upper case for the push; exit 0. The
+   solution replays to solved:
 
    ```sh
-   ./qwenban --headless --level 1 --moves ""
-   ```
-
-   ```
-   ##########
-   ###    . #
-   ## .   $.#
-   ##    .$ #
-   #####    #
-   ####   ###
-   ##### $###
-   #####$ ###
-   #####@####
-   ##########
-   not solved
-   ```
-
-4. Headless with the recorded solution — the last line flips to `solved`,
-   exit 0 (NOTES `[solo]`, `checks/m3.sh`):
-
-   ```sh
-   ./qwenban --headless --level 1 --moves UUUUdddrUUUURdrUlULLLdR | tail -1
+   ./qwenban --headless --file /tmp/opencode/t.xsb --level 1 --moves R | tail -1
    ```
 
    ```
    solved
    ```
 
-5. A blocked move does nothing, as in the game (NOTES `[solo]`, `[ux]`):
+3. A hard Boxoban puzzle, in seconds (checks/g2m4.sh fetches both sets from
+   REFERENCES.md, splits the first ten of each into own .xsb files, solves
+   and replays all twenty):
 
    ```sh
-   ./qwenban --headless --level 1 --moves ll | head -3
+   curl -sfL -o /tmp/opencode/hard000.txt https://raw.githubusercontent.com/google-deepmind/boxoban-levels/78011d8c86ad423bfb2e1005012393b4c3c24409/hard/000.txt
+   awk '/^; 0$/{f=1;next} f&&NF{print} f&&!NF{exit}' /tmp/opencode/hard000.txt > /tmp/opencode/h0.xsb
+   ./qwenban solve /tmp/opencode/h0.xsb
+   ./qwenban --headless --file /tmp/opencode/h0.xsb --level 1 --moves "$(./qwenban solve /tmp/opencode/h0.xsb)" | tail -1
    ```
 
-   The board is identical to step 3 (walls left and right of the player).
-   A letter that is no move fails instead (NOTES `[devops]`):
+   ```
+   UdLLrruULrddlluUruuruulDrdDuulDrdDllddrrUUUUlDrdddlluuRuuuurDD
+   solved
+   ```
+
+   (the hard set's first puzzle took 4 ms here; all 999 hard puzzles solve
+   in 16.6 s total, worst 440 ms — NOTES.md.)
+
+4. Stuck and bad files give one-line errors, exit 1, never a panic
+   (checks/g2m3.sh):
 
    ```sh
-   ./qwenban --headless --level 1 --moves lu!x; echo $?
+   printf '#####\n#$  #\n#  @#\n#  .#\n#####\n' > /tmp/opencode/dead.xsb
+   ./qwenban solve /tmp/opencode/dead.xsb; echo $?
+   : > /tmp/opencode/empty.xsb
+   ./qwenban solve /tmp/opencode/empty.xsb; echo $?
+   printf '#####\n#@$.  #\n#####\n' > /tmp/opencode/open.xsb
+   ./qwenban solve /tmp/opencode/open.xsb; echo $?
    ```
 
    ```
-   qwenban: invalid move letter '!' at position 2
+   no solution
+   1
+   qwenban: /tmp/opencode/empty.xsb: no levels
+   1
+   qwenban: /tmp/opencode/open.xsb: level 1: not closed by walls
    1
    ```
 
-6. Every built-in level is the Boxoban level it claims (Success looks like
-   #2; needs network):
+5. The hint key (checks/g2m5.sh drives this with `openloop play`; by hand:
+   start `./qwenban`, Enter on level 1, press `h`):
+
+   ```
+   hint: push the box at row 8, column 6 up
+   ```
+
+   with the board's row 8 reading `#####H ###` — the box to push next,
+   marked. Press the push (`w`): the hint drops (`Level 1/100  moves 1  pushes
+   1`). Press `h` again: a new hint from the new position. In a position that
+   cannot be solved any more (`./qwenban play /tmp/opencode/dead.xsb`, Enter,
+   `h`):
+
+   ```
+   no solution from here: u undo, r restart
+   ```
+
+6. Playing your own level files (checks/g2m6.sh): `./qwenban play
+   /tmp/opencode/t.xsb` opens the list titled `qwenban - t.xsb  levels 1-1`;
+   Enter plays it; the push ends `Solved in 1 moves, 1 pushes` with the board
+   row `# @*#` (the box as `*`). A 20x10 eight-box file and a Boxoban `; N`
+   file (first two puzzles of unfiltered/test/000.txt) play the same way, the
+   fetched one rendering 10x10 boards.
+
+7. Progress survives a restart (checks/g2m7.sh; by hand, with a scratch data
+   directory so your real progress is untouched):
 
    ```sh
-   sh checks/m2.sh
+   XDG_DATA_HOME=/tmp/opencode/data ./qwenban
    ```
 
-   ```
-   m2: OK (100 levels match the pinned file, LICENSE shipped, README names the source)
-   ```
-
-   Each of the 100 levels is diffed row for row against puzzle N-1 of the
-   pinned `unfiltered/test/000.txt` (NOTES `[solo]`, re-run `[devops]`).
-
-7. Start the game — the level list (matches `E/01-start.txt`):
-
-   ```sh
-   ./qwenban
-   ```
+   Enter on level 1, solve it (23 moves: `w w w w s s s d w w w w d s d w a w
+   a a a s d`), `q`; start `XDG_DATA_HOME=/tmp/opencode/data ./qwenban`
+   again:
 
    ```
-   qwenban - levels 1-100 (Boxoban)
-
-   >   1
-       2
-       ...
-      36
-
-   up/down or W/S select  Enter play  q or Esc quit
+   ✓ best 23 moves
    ```
 
-8. Press Down: the selection moves to 2 (matches `E/02-list-moved.txt`);
-   press Up: back to 1. Press Enter: level 1's board (matches
-   `E/03-level1.txt` / `E/11-level1-fresh.txt`):
+   The file lives in `/tmp/opencode/data/qwenban/`; `rm -rf /tmp/opencode/data`
+   and the marks are gone. Progress is per level file: solving the t.xsb
+   level marks only that file's list.
 
-   ```
-   Level 1/100  moves 0  pushes 0
-   ##########
-   ###    . #
-   ## .   $.#
-   ##    .$ #
-   #####    #
-   ####   ###
-   ##### $###
-   #####$ ###
-   #####@####
-   ##########
-   arrows/WASD move  u undo  r restart  Esc list  q quit
-   ```
+8. The old game is unharmed (checks/g2m1.sh): `./verify.sh` prints
+   `verify: OK`; the built-in list, board, status line, push, undo and
+   headless mode behave as in 0.1.0 (`./verify.sh`, the m1-m8 checks and the
+   g2m1 play run above).
 
-9. Press the Up arrow once: the box above the player is pushed one square
-   up, the counters tick (matches `E/04-up-blocked.txt`):
-
-   ```
-   Level 1/100  moves 1  pushes 1
-   ```
-
-   Row 7 of the board now reads `#####$$###`. Left and Right are walls now:
-   the counters stay `moves 1  pushes 1` (matches `E/06-left.txt`,
-   `E/07-right.txt`).
-
-10. Press `u`: the push is undone with the box, counters back to
-    `moves 0  pushes 0`, screen exactly as in step 8 (matches
-    `E/08-undo.txt`; `checks/m6.sh` diffs the screens byte-identical).
-    Press `r`: the level restarts at `moves 0  pushes 0` (matches
-    `E/09-restart.txt`).
-
-11. Play the level out with the arrow keys — Success looks like #1 (23
-    moves, 15 pushes; replayed by `[devops]`, 24 steps passed):
-
-    `Up Up Up Up Down Down Down Right Up Up Up Up Right Down Right Up Left
-    Up Left Left Left Down Right`
-
-    The status line becomes (screen matches `E/12-solved.png`, the solved
-    board with all four goals `*`):
-
-    ```
-    Solved in 23 moves, 15 pushes. Enter: next level
-    ```
-
-12. Press `u` once after solving: the counters go back to `moves 22  pushes
-    14` and the level is unsolved again (matches `E/21-undo-after-solved.txt`);
-    press Right again and the `Solved in 23 moves, 15 pushes` line returns
-    (`[devops]` run) — undo and re-push, counters match the moves made.
-    Press `r`: fresh board at `moves 0  pushes 0` (matches
-    `E/22-restart-after-solved.txt`) — both keep working after solved.
-
-13. Solve again (step 11's keys) and press Enter: level 2 loads with
-    puzzle 1's rows (matches `E/13-level2.txt`):
-
-    ```
-    Level 2/100  moves 0  pushes 0
-    ##########
-    ###.#   .#
-    # $ .. $ #
-    #@$    $##
-    ######  ##
-    ##########
-    ##########
-    ##########
-    ##########
-    ##########
-    arrows/WASD move  u undo  r restart  Esc list  q quit
-    ```
-
-14. Press Esc: back to the level list with the selection on the level you
-    just played — 2 here (NOTES `[solo]`; `[devops]` confirmed the same on
-    level 1). Press Enter on any level to replay it; `./qwenban --level 42`
-    also starts level 42 directly, and `--level 100` loads the last puzzle
-    (matches `E/20-level100.txt`, `[ux]` run).
-
-15. Resize while playing — Success looks like #4: drag the terminal window
-    (or `tmux resize-window -t <session> -x 60 -y 20` for a tmux pane,
-    `[devops]` run). The board redraws in place, status line stays at line
-    1, no scrolling (`[solo]` stress: 15/15 runs survived resize and quit
-    with status 0; `[ux]` 100x40→60x20 redrew).
-
-## How to quit
-
-16. Press `q` (from a level or the list; Esc first gets you to the list):
-    the game ends and the terminal is exactly as it was before — cursor
-    shown, screen restored, shell answers (every play run above ends
-    `ended 0` with the pre-program screen text back, NOTES `[ux]`; the
-    cursor glyph itself cannot be shown in text captures, NOTES `[solo]`).
+To quit: `q` (or Esc from the list) — the terminal is left as it was.
