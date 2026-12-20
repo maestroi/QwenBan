@@ -1,0 +1,5 @@
+check: sh checks/m5.sh (2026-12-20, commit f1b154a)
+$ sh checks/m5.sh
+play: 16 steps passed
+m5: OK
+rc=0

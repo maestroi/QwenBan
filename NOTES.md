@@ -92,3 +92,13 @@
     Pre-existing, outside this increment's scope; the behaviours it meant to
     prove are covered by m6/m7 plays and my runs above. Not fixed here
     (never change checks beyond the m8 sync this increment required).
+
+- m5 rewrite (fix item, commit f1b154a): old script confirmed vacuous —
+  `sh checks/m5.sh` printed `play: 0 steps passed` + `m5: OK` rc=0 (comments
+  broke the printf chain; sh ran `expect #####@####` etc. as commands). New
+  script: quoted-heredoc step list (no continuation to truncate), a step-count
+  guard (16) that fails on truncation, and a private-tmux resize segment
+  (100→30 cols: the 54-char key line wraps if redrawn, is clipped if not).
+  Evidence: bad expect → `m5: openloop play failed` rc=1; WANT=99 →
+  `m5: step list truncated (16 of 99 steps)`; real run →
+  `play: 16 steps passed` / `m5: OK` rc=0; `./verify.sh` → `verify: OK`.
