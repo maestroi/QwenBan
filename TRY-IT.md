@@ -20,7 +20,7 @@ go build -o qwenban .
 
 No output; a `qwenban` binary appears in the current directory.
 (From a release instead, see "Install" in `README.md`; the steps below
-use this source build, whose version prints as `0.1.0`.)
+use this source build, whose version prints as `0.2.0`.)
 
 ## 2. Check the version and the help text
 
@@ -32,8 +32,10 @@ use this source build, whose version prints as `0.1.0`.)
 Output:
 
 ```text
-qwenban 0.1.0
+qwenban 0.2.0
 Usage of qwenban:
+  qwenban solve <level-file>  print a solution for the first level
+  qwenban play <level-file>   play a level file interactively
   -headless
     	play moves without a terminal
   -level int
@@ -296,3 +298,126 @@ place. Then press `q` — the terminal is exactly as it was before
 the launch, cursor shown, and the shell prompt is back. That is
 how you quit from a level; from the level list, `q` or `Esc` quits
 the same way.
+
+## 15. Solve a level file
+
+```sh
+printf '#####\n#@$.#\n#####\n' > trivial.xsb
+./qwenban solve trivial.xsb; echo $?
+printf '#####\n#@# #\n#$ .#\n#####\n' > unsolvable.xsb
+./qwenban solve unsolvable.xsb; echo $?
+```
+
+Output:
+
+```text
+R
+0
+no solution
+1
+```
+
+The trivial level is solved with one push to the right (`R`).
+The second level cannot be solved, so `solve` prints exactly
+`no solution` and exits 1. (Source: `checks/v2-m2.sh`.)
+
+## 16. Solve a hard Boxoban puzzle
+
+Take puzzle 0 of `hard/000.txt` at the pinned commit in
+`REFERENCES.md` (the 10×10 board starting `##########` /
+`######## #`) and write it to `hard-0.xsb`, then:
+
+```sh
+./qwenban solve hard-0.xsb
+```
+
+Output (in about 0.01s on this machine):
+
+```text
+UUddLLrruuLrddlluUruuruulDDrDDllddrrUUUUluurDldDrdddlluuRuuurD
+```
+
+Exit code 0, one line of `l u r d` letters with upper case for
+pushes. `sh checks/v2-m3.sh` does this for the first ten
+puzzles of both the `unfiltered` and `hard` sets, replays each
+solution, and replays the `unfiltered` ones with
+`--headless --level N --moves <solution>` (also lower-cased),
+which ends `solved`.
+
+## 17. Ask for a hint while playing
+
+Run `./qwenban --level 1` in a terminal and press `h`. The
+screen shows:
+
+```text
+##########
+###    . #
+## .   $.#
+##    .$ #
+#####    #
+####   ###
+##### $###
+#####H ###
+#####@####
+##########
+hint: push the box at row 8, column 6 up
+arrows/WASD move  u undo  r restart  Esc list  q quit  h hint
+```
+
+The `H` marks the box to push next. Press `Up` to push it, then
+`h` again for the next hint — hints also work after your own
+moves. If you push a box into a corner (for example
+`Up Up Up Right Down` on level 1), `h` reports:
+
+```text
+no solution from here: u undo, r restart
+```
+
+Press `u` twice and `h` again and a hint returns.
+(Source: `checks/v2-m4.sh`.)
+
+## 18. Play your own level file, and keep progress
+
+```sh
+printf '%s\n' '; 0' '#####' '#@$.#' '#####' '' '; 1' '######' '#@.$#' '######' > levels.xsb
+./qwenban play levels.xsb
+```
+
+The list is titled `levels.xsb` and shows `Select a level (1-2)`.
+Press `Enter` and play level 1: `Right` solves it
+(`Solved in 1 moves, 1 pushes. Enter: next level`). Press `q`
+to quit, then run `./qwenban play levels.xsb` again — the list
+now shows:
+
+```text
+> Level 1 ✓ best 1 moves
+  Level 2
+```
+
+Progress is stored under `$XDG_DATA_HOME/qwenban/` (default
+`~/.local/share/qwenban/`), separately for each file.
+(Source: `checks/v2-m5.sh` and `checks/v2-m6.sh`; the 20×10
+eight-box level in `v2-m5.sh` shows a 20-wide, 10-high board
+with eight `$` and eight `.` at `moves 0`.)
+
+## 19. See bad level files rejected
+
+```sh
+printf '' > empty.xsb
+./qwenban play empty.xsb; echo $?
+./qwenban solve empty.xsb; echo $?
+```
+
+Output:
+
+```text
+qwenban: empty.xsb: level 1: no levels in file
+1
+qwenban: empty.xsb: level 1: no levels in file
+1
+```
+
+A level not closed by walls or with different numbers of
+boxes and goals gives the same kind of one-line error naming
+the file and level, exit code 1, no panic.
+(Source: `checks/v2-m7.sh`.)

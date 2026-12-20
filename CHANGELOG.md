@@ -3,6 +3,36 @@
 All notable changes to qwenban are documented here. The format is based
 on [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.2.0] - 2026-12-20
+
+### Added
+
+- Solver: `qwenban solve <level-file>` prints a solution for the
+  first level in a standard Sokoban file (`.xsb`, `.sok`, `.txt`)
+  as one line of `l u r d` (upper case for pushes), or `no solution`
+  with exit code 1. The built-in push-based A* solver handles the
+  Boxoban `unfiltered` and `hard` sets in seconds.
+- Hints while playing: `h` marks the next box to push with `H` on
+  the board and names it in the status line
+  (`hint: push the box at row 4, column 6 left`); from an
+  unsolvable position it reports
+  `no solution from here: u undo, r restart`.
+- Playing your own level files: `qwenban play <level-file>` opens
+  a level list titled by the file name, numbered from 1, for
+  standard level files separated by blank lines or non-board
+  lines (`; N` headers, titles, comments), ragged rows allowed.
+- Progress kept between sessions: the level list marks solved
+  levels with `✓` and `best N moves`; progress lives in
+  `$XDG_DATA_HOME/qwenban/` (default `~/.local/share/qwenban/`),
+  one file per level source.
+
+### Changed
+
+- Version bumped to 0.2.0; `--help` also documents the `solve`
+  and `play` subcommands.
+- CI now includes a solver outcome on the first three puzzles
+  of each Boxoban set.
+
 ## [0.1.0] - 2026-12-20
 
 First release.

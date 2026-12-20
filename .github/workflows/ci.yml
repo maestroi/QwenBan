@@ -38,4 +38,27 @@ jobs:
           ./qwenban --headless --level 1 --moves l > /tmp/lower.txt
           ./qwenban --headless --level 1 --moves L > /tmp/upper.txt
           diff /tmp/lower.txt /tmp/upper.txt
+      - name: solver smoke (first three puzzles of each set)
+        run: |
+          base=https://raw.githubusercontent.com/google-deepmind/boxoban-levels/78011d8c86ad423bfb2e1005012393b4c3c24409
+          curl -fsSL -o /tmp/unfiltered.txt "$base/unfiltered/test/000.txt"
+          curl -fsSL -o /tmp/hard.txt "$base/hard/000.txt"
+          python3 <<'PY'
+          import re, subprocess, sys
+          for label, path in [("unfiltered", "/tmp/unfiltered.txt"), ("hard", "/tmp/hard.txt")]:
+              sections = re.split(r'^; (\d+)\s*$', open(path).read(), flags=re.M)
+              for n in range(3):
+                  rows = [l for l in sections[2 + 2*n].strip("\n").splitlines() if l]
+                  f = f"/tmp/{label}-{n}.xsb"
+                  open(f, "w").write("\n".join(rows) + "\n")
+                  r = subprocess.run(["./qwenban", "solve", f], capture_output=True, text=True, timeout=30)
+                  if r.returncode != 0 or not re.fullmatch(r'[lurdLURD]+\n?', r.stdout):
+                      sys.exit(f"{label} puzzle {n}: exit {r.returncode} out={r.stdout!r} err={r.stderr!r}")
+                  print(f"{label} puzzle {n}: solved ({len(r.stdout.strip())} moves)")
+                  if label == "unfiltered":
+                      r = subprocess.run(["./qwenban", "--headless", "--level", str(n+1), "--moves", r.stdout.strip()], capture_output=True, text=True)
+                      if r.returncode != 0 or r.stdout.splitlines()[-1] != "solved":
+                          sys.exit(f"unfiltered puzzle {n}: headless replay not solved")
+          print("solver smoke OK")
+          PY
           rm -f qwenban

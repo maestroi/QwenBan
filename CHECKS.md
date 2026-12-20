@@ -18,3 +18,11 @@ None needs a merge, a pushed tag, or a published release. Run one with
 - **m9** (M9): `sh checks/m9.sh`
 - **m10** (M10): `sh checks/m10.sh`
 - **m11** (M11): `sh checks/m11.sh`
+- **v2-m1** (M1): `sh checks/v2-m1.sh`
+- **v2-m2** (M2): `sh checks/v2-m2.sh`
+- **v2-m3** (M3): `sh checks/v2-m3.sh`
+- **v2-m4** (M4): `sh checks/v2-m4.sh`
+- **v2-m5** (M5): `sh checks/v2-m5.sh`
+- **v2-m6** (M6): `sh checks/v2-m6.sh`
+- **v2-m7** (M7): `sh checks/v2-m7.sh`
+- **v2-m8** (M8): `sh checks/v2-m8.sh`
