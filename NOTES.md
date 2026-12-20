@@ -103,3 +103,70 @@
   `m5: step list truncated (16 of 99 steps)`; real run →
   `play: 16 steps passed` / `m5: OK` rc=0; `./verify.sh` → `verify: OK`.
 - [qa] sh checks/m5.sh → `play: 16 steps passed` / `m5: OK` rc=0; ./verify.sh → `verify: OK` rc=0. | Negative tests on /tmp copy: WANT=99 → `m5: step list truncated (16 of 99 steps)`; wrong expect → `m5: openloop play failed` rc=1; old script (git ce39f758) still vacuous (`play: 0 steps passed`, rc=0), so the fix changed observed behaviour — the guard + quoted heredoc make skipping steps fail. | openloop play --help confirms `#` comments are skipped, so heredoc comments cannot break the chain; independent play run (11 steps) showed the board chars, key line, `moves 1  pushes 1` after w, unchanged counters after blocked a. M5's ACCEPTANCE check (board chars, counters, resize redraw) is now met by real output; no user-facing feature changed in this check-only increment.
+
+- [solo] (2026-12-20, goal 2: solver, hints, own level files, progress) Built
+  on the 0.1.0 game. Verified, with real output:
+  - `go build -o qwenban .` OK; `gofmt -l .` empty; `go vet ./...` clean;
+    `./verify.sh` → `verify: OK`; `go test ./...` → ok for qwenban,
+    levels, progress, sokoban, solver, xsb.
+  - Solver: new `solver/` package (A* over pushes, dead-square + freeze
+    pruning, Hungarian box-to-goal matching heuristic). Unit tests: Wiki
+    example → `R` (replays solved), corner deadlock → ErrNoSolution, dead
+    square prune, mid-position PushFrom, malformed rows. First ten puzzles of
+    `hard/000.txt` and of `unfiltered/test/000.txt` each solved < 40 ms and
+    replayed to solved (`go test ./solver/ -run 'TestHard|TestUnfiltered' -v`:
+    hard 0-9 in 1.9-38.9 ms; unfiltered in 0.1-2.7 ms). Stress: all 999 hard
+    puzzles solved, total 16.587 s, worst 440 ms at puzzle 318.
+  - `./qwenban --version` → `qwenban 0.2.0` (rc 0).
+  - `./qwenban solve /tmp/opencode/qb/t.xsb` (Wiki example) → `R` rc 0;
+    dead level → `no solution` rc 1; empty file → `qwenban:
+    /tmp/opencode/qb/empty.xsb: no levels` rc 1; unclosed → `...open.xsb:
+    level 1: not closed by walls` rc 1; boxes≠goals → `...: level 2: 2 boxes,
+    1 goals` rc 1; missing file → `open ...: no such file or directory` rc 1;
+    all one line, no panic.
+  - Headless replay on a file: `--headless --file h0.xsb --level 1 --moves
+    <solution>` → board + `solved`; `--level 2` on a 1-level file → `level 2
+    out of range 1-1` rc 1; `--file` without `--headless` → error rc 1.
+  - `openloop play` (tmux, 100x40): level 1 `h` → status `hint: push the box
+    at row 8, column 6 up` and board row `#####H ###`; after the push the
+    hint is gone (`absent hint: push`, status `Level 1/100  moves 1  pushes
+    1`); `h` again → new hint; wrong push (w d w, moves 3 pushes 2) → `h` →
+    `hint: push the box at row 6, column 7 up` with `####  H###`; dead
+    position (`play dead.xsb`) → `no solution from here: u undo, r restart`,
+    `r` → moves 0. 17/10/12 steps passed per run.
+  - `play` on external files: `t.xsb` → list `qwenban - t.xsb  levels 1-1`,
+    Enter → `Level 1/1  moves 0  pushes 0`, Right → `Solved in 1 moves, 1
+    pushes` with board `# @*#`; 20x10 eight-box file renders (`#  $$$$  #`,
+    `#   .... #`); Boxoban `; N` file (2 puzzles) → level 2 renders 10x10.
+  - Progress: with `XDG_DATA_HOME` set, solving built-in level 1 (23-move
+    script) → quit → restart shows `✓ best 23 moves`; `rm -rf` the dir →
+    `absent ✓`; t.xsb's best 1 marks only its own list (`absent ✓ best 1
+    moves` on the built-in list); `$XDG_DATA_HOME/qwenban/` holds the JSON
+    (per-file store, path-hashed name). Unit tests cover record/reload,
+    worse-not-saved, better-saved, per-file separation, default
+    `~/.local/share/qwenban` via Dir().
+  - Checks: `sh checks/m1.sh`..`m8.sh` all OK (m8's version pin reworked to
+    compare against main.go's manifest version — it hardcoded 0.1.0, which
+    the 0.2.0 bump breaks); new `checks/g2m1.sh`..`g2m8.sh` all OK, listed in
+    CHECKS.md with the `g2` prefix (m1-m8 names already taken by goal 1).
+    g2m4 fetches both sets, splits the first ten of each, solves and replays
+    all 20, plus a lower-case replay. TRY-IT steps re-run: every quoted
+    output matches (R/0, hard-0 solution `UdLLrruULrddlluUruuruulDrdDuulDrd
+    DllddrrUUUUlDrdddlluuRuuuurDD` + `solved`, the three error lines).
+  - Docs: README (solve, no solution, play FILE, --file headless, h hints,
+    progress location, keys table), CHANGELOG 0.2.0 section, TRY-IT rewritten
+    from the recorded output, ARCHITECTURE updated, ci.yml gained
+    `Solver on a puzzle of each set` (fetch both, solve, headless replay).
+  Could not verify / caveats:
+  - CI and release were never run on GitHub (no push/tag here); the ci.yml
+    solver step mirrors checks/g2m4.sh, run locally and green. Pushing the
+    v0.2.0 tag is a human step; release.yml is unchanged from 0.1.0 and its
+    tag/manifest check now compares against 0.2.0.
+  - `openloop play` text capture cannot show colors or the cursor; hint
+    marking is a plain `H` character, judged from captured text.
+  - The default `~/.local/share/qwenban/` path was exercised only via the
+    Dir() unit test and by observing files land there; every play check used
+    an XDG_DATA_HOME override so progress does not leak into the real dir.
+  - Solver optimality is not required (non-goal in GOAL.md); solutions are
+    push-optimal-ish via A* with an admissible heuristic but not verified
+    fewest-moves.

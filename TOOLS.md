@@ -9,8 +9,8 @@
 
 ## Repo facts (written by the loop)
 
-- Language: Go. `go version`: go1.27.0 linux/amd64. Build: `go build -o qwenban .` at repo root (GOAL.md constraint). Standard library only, plus `golang.org/x/term` if needed.
-- Currently NO go.mod and no .go files exist yet; the first increment must create them (module e.g. `qwenban`). verify.sh skips Go checks until .go files exist.
+- Language: Go. `go version`: go1.27.0 linux/amd64. Build: `go build -o qwenban .` at repo root (GOAL.md constraint). Standard library only, plus `golang.org/x/term`.
+- go.mod exists (module `qwenban`). Packages: root `main` (CLI + terminal UI), `sokoban` (rules), `solver` (A* solver), `xsb` (level files), `levels` (100 embedded Boxoban levels), `progress` (solved results in $XDG_DATA_HOME/qwenban/).
 - Tests: `go test ./...` (stdlib testing, no runner config). Lint/format: `gofmt -l .` must be empty; `go vet ./...`.
-- Gotchas: never commit the `qwenban` binary or build output (.gitignore). Boxoban level data must come from the pinned commit in REFERENCES.md (Apache-2.0; ship LICENSE next to levels). Headless mode (`--headless --level N --moves luLR`) is part of the game, so it is testable via `go test`. Terminal UI checks use `openloop play` (see block above).
-- verify.sh = repo's own checks only (build, vet, gofmt, go test). Goal acceptance checks (headless pass messages, reference compares) live in the plan items, NOT in verify.sh.
+- Gotchas: never commit the `qwenban` binary or build output (.gitignore). Boxoban level data must come from the pinned commit in REFERENCES.md (Apache-2.0; ship LICENSE next to levels). Headless mode (`--headless --level N --moves luLR`, plus `--file F` for external levels) is part of the game, so it is testable via `go test`. Terminal UI checks use `openloop play` (see block above). UI play checks that solve levels should set XDG_DATA_HOME to a temp dir so progress does not leak into the real data dir.
+- verify.sh = repo's own checks only (build, vet, gofmt, go test). Goal acceptance checks (headless pass messages, reference compares) live in checks/m1-m8 (goal 1) and checks/g2m1-g2m8 (goal 2), listed in CHECKS.md, NOT in verify.sh.
