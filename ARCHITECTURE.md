@@ -51,7 +51,7 @@ func (g *Game) Undo() bool                        // false = nothing to undo
 func (g *Game) Restart()
 func (g *Game) Solved() bool
 func (g *Game) Counts() (moves, pushes int)
-func (g *Game) Rows() []string                    // 10 rows, standard characters
+func (g *Game) Rows() []string                    // the level's rows, standard characters
 
 const Count = 100
 func Load(n int) ([]string, error)                // internal/levels; 1-100

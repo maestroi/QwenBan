@@ -5,12 +5,17 @@ the exact command or keys, then the real output seen when running it
 (Go 1.27, linux/amd64).
 
 The commands and outputs are taken from the checks in `checks/m1.sh`
-… `m11.sh`, the first-play evidence in
+… `m11.sh` and `checks/v2-m1.sh` … `v2-m8.sh`, the first-play
+evidence in
 `.git/openloop-evidence/ux/1220-0102-First-play-a-fresh-tester/`
-(files `01-start.txt` … `25-list-after-100.txt`), and the `[solo]`
-and `[ux]` entries in `NOTES.md`. Steps 1–9 and 12, and the `m9`/`m10`
+(files `01-start.txt` … `25-list-after-100.txt`) and in
+`.git/openloop-evidence/ux/1220-0125-First-play-a-fresh-tester/`
+(files `01-start.txt` … `17-unsolv-hint.txt`), and the `[solo]` and
+`[ux]` entries in `NOTES.md`. Steps 1–9 and 12, and the `m9`/`m10`
 runs in steps 9 and 14, were re-run locally on 2026-12-20 for this
-guide; the outputs quoted below are those runs.
+guide; steps 16–18 were re-run locally again on 2026-12-20 (hard
+puzzle 0, the hint after a `d` move, and progress with a fresh
+`XDG_DATA_HOME`); the outputs quoted below are those runs.
 
 ## 1. Build it
 
@@ -323,22 +328,52 @@ The second level cannot be solved, so `solve` prints exactly
 
 ## 16. Solve a hard Boxoban puzzle
 
-Take puzzle 0 of `hard/000.txt` at the pinned commit in
-`REFERENCES.md` (the 10×10 board starting `##########` /
-`######## #`) and write it to `hard-0.xsb`, then:
+Download `hard/000.txt` at the pinned commit in `REFERENCES.md`
+and split out puzzle 0 (the first `; 0` section) into its own
+file, exactly as `checks/v2-m3.sh` and the CI solver smoke do:
+
+```sh
+curl -fsSL -o /tmp/hard.txt https://raw.githubusercontent.com/google-deepmind/boxoban-levels/78011d8c86ad423bfb2e1005012393b4c3c24409/hard/000.txt
+python3 - <<'PY'
+import re
+sections = re.split(r'^; (\d+)\s*$', open('/tmp/hard.txt').read(), flags=re.M)
+rows = [l for l in sections[2].strip("\n").splitlines() if l]
+open('hard-0.xsb', 'w').write("\n".join(rows) + "\n")
+PY
+cat hard-0.xsb
+```
+
+The board is:
+
+```text
+##########
+######## #
+#######  #
+#######$ #
+#######  #
+######. .#
+###### $.#
+#####  #$#
+#####. $@#
+##########
+```
+
+Then:
 
 ```sh
 ./qwenban solve hard-0.xsb
 ```
 
-Output (in about 0.01s on this machine):
+Output (a few milliseconds on this machine):
 
 ```text
 UUddLLrruuLrddlluUruuruulDDrDDllddrrUUUUluurDldDrdddlluuRuuurD
 ```
 
 Exit code 0, one line of `l u r d` letters with upper case for
-pushes. `sh checks/v2-m3.sh` does this for the first ten
+pushes. (Source: `checks/v2-m3.sh` and the CI solver smoke; the
+`[ux]` entry in `NOTES.md` recorded the same puzzle solved in
+0.005s.) `sh checks/v2-m3.sh` does this for the first ten
 puzzles of both the `unfiltered` and `hard` sets, replays each
 solution, and replays the `unfiltered` ones with
 `--headless --level N --moves <solution>` (also lower-cased),
@@ -366,7 +401,33 @@ arrows/WASD move  u undo  r restart  Esc list  q quit  h hint
 
 The `H` marks the box to push next. Press `Up` to push it, then
 `h` again for the next hint — hints also work after your own
-moves. If you push a box into a corner (for example
+moves. (Source: `checks/v2-m4.sh`; evidence `03-after-hint.txt`.)
+
+To see a hint after your own move in a custom file, write this
+`two.xsb` and play it:
+
+```sh
+printf '%s\n' '#####' '#@  #' '# $ #' '#  .#' '#####' > two.xsb
+./qwenban play two.xsb
+```
+
+Press `Enter` to start level 1, then press `d` (the WASD key
+for right, not the `Down` arrow). The status reads
+`Level 1/1  moves 1  pushes 0`. Press `h`: the screen shows
+
+```text
+#####
+# @ #
+# H #
+#  .#
+#####
+hint: push the box at row 3, column 3 down
+arrows/WASD move  u undo  r restart  Esc list  q quit  h hint
+```
+
+That screen matches evidence `15-after-hint-after-move.txt`
+(after `type "d"` in the `[ux]` first play), re-run locally for
+this guide. If you push a box into a corner (for example
 `Up Up Up Right Down` on level 1), `h` reports:
 
 ```text
@@ -374,11 +435,16 @@ no solution from here: u undo, r restart
 ```
 
 Press `u` twice and `h` again and a hint returns.
-(Source: `checks/v2-m4.sh`.)
+(Source: `checks/v2-m4.sh`; evidence `17-unsolv-hint.txt` shows
+the same status on the unsolvable level from step 15.)
 
 ## 18. Play your own level file, and keep progress
 
+Start with a fresh progress directory so the first list has no
+marks yet:
+
 ```sh
+export XDG_DATA_HOME=$(mktemp -d)
 printf '%s\n' '; 0' '#####' '#@$.#' '#####' '' '; 1' '######' '#@.$#' '######' > levels.xsb
 ./qwenban play levels.xsb
 ```
@@ -396,9 +462,36 @@ now shows:
 
 Progress is stored under `$XDG_DATA_HOME/qwenban/` (default
 `~/.local/share/qwenban/`), separately for each file.
-(Source: `checks/v2-m5.sh` and `checks/v2-m6.sh`; the 20×10
-eight-box level in `v2-m5.sh` shows a 20-wide, 10-high board
-with eight `$` and eight `.` at `moves 0`.)
+(Source: `checks/v2-m5.sh` and `checks/v2-m6.sh`, evidence
+`05-custom-list.txt`, `06-custom-level.txt`,
+`09-custom-list-after-solve.txt` and `11-two-list.txt`; the
+fresh-`XDG_DATA_HOME` run above was re-run locally for this
+guide.)
+
+The same works for a 20×10 level with eight boxes. Create
+`big.sok` exactly as `checks/v2-m5.sh` does, then play it:
+
+```sh
+python3 - <<'PY'
+w, h = 20, 10
+grid = [[' '] * w for _ in range(h)]
+for x in range(w):
+    grid[0][x] = '#'; grid[h-1][x] = '#'
+for y in range(h):
+    grid[y][0] = '#'; grid[y][w-1] = '#'
+grid[1][1] = '@'
+for x, y in [(3, 2), (6, 2), (9, 2), (12, 2), (15, 2), (4, 6), (9, 6), (14, 6)]:
+    grid[y][x] = '$'
+for x, y in [(17, 2), (3, 4), (8, 4), (13, 4), (18, 4), (5, 8), (10, 8), (16, 8)]:
+    grid[y][x] = '.'
+open('big.sok', 'w').write('\n'.join(''.join(r) for r in grid) + '\n')
+PY
+./qwenban play big.sok
+```
+
+The list shows `Select a level (1-1)`; press `Enter` and the
+board is 20 wide and 10 high, with eight `$` and eight `.`,
+at `moves 0`.
 
 ## 19. See bad level files rejected
 
@@ -421,3 +514,14 @@ A level not closed by walls or with different numbers of
 boxes and goals gives the same kind of one-line error naming
 the file and level, exit code 1, no panic.
 (Source: `checks/v2-m7.sh`.)
+
+## 20. Quit
+
+If you are still in the level list, press `q` or `Esc`. If you
+are in a level, press `Esc` to go back to the list and then
+`q` (or `Esc`) to quit, or press `q` in the level to quit
+directly. Either way the terminal is left exactly as it was:
+the alternate screen is left, the cursor is shown, and the
+shell prompt is back. (Source: `checks/m8.sh` and
+`checks/m10.sh`; evidence `01-start.txt` is the list before
+any key is pressed.)

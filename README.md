@@ -30,8 +30,11 @@ Requires Go 1.27. From a clone of this repository:
 go build -o qwenban .
 ```
 
-That produces a `qwenban` binary in the current directory. No other
-dependencies are needed at run time; the levels are built into the binary.
+That produces a `qwenban` binary in the current directory. The
+first build downloads the one module dependency,
+`golang.org/x/term`, from the Go module proxy; no other
+dependencies are needed at run time, and the levels are built
+into the binary.
 A source-built binary prints `qwenban 0.2.0` for `--version`.
 
 ## Run
@@ -95,7 +98,7 @@ followed by the help line `arrows/WASD move  u undo  r restart  Esc list  q quit
 - `q` — quit, leaving the terminal exactly as it was.
 - `h` — show a hint from the current position: the board marks
   the next box to push with `H`, and the status line names it,
-  for example `hint: push the box at row 4, column 6 left`. If
+  for example, on level 1, `hint: push the box at row 8, column 6 up`. If
   the position cannot be solved any more, the status line reads
   `no solution from here: u undo, r restart`. Pressing `h`
   again recomputes the hint; any move, undo or restart clears it.
