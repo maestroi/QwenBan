@@ -53,3 +53,42 @@
   bad 'x' exit 1, blocked 'l' no-op; pinned upstream 000.txt first 100 puzzles byte-identical to levels data.
   Verdicts: M1-M6 met, M7 met except after-100->list (not played), M8 met locally. Gap: `--help` unknown-flag
   exit 1; later: `--help` naming keys, list position indicator, cursor-after-quit unverifiable in text captures.
+- [devops] 1220-0651 Release prep. Suggested tag: `v0.1.0` — no `v*` tag exists
+  (`git tag -l 'v*'` empty), manifest `var version = "0.1.0"` (main.go) and
+  CHANGELOG 0.1.0 agree; a person tags the merge, OpenLoop releases.
+  - ci.yml now runs `./verify.sh` (build/vet/gofmt/test) + headless checks on
+    push/PR, `cache: true`; release.yml adds a tag-vs-manifest check before
+    building. Both parse as YAML (python yaml.safe_load); actionlint not
+    installed. Every CI/release step run locally and green: `verify: OK`;
+    headless level 1 `solved`, level 50 `not solved`, bad letter rc 1;
+    simulated v0.1.0 release: tag/manifest agree, trimmed linux/amd64 build
+    prints `qwenban 0.1.0`, awk pulls the 0.1.0 CHANGELOG section into notes.
+    m8.sh sync'd to the new ci.yml shape (it grep'd the old steps).
+  - Re-ran what TRY-IT cites: arrow-key solution (Up×4 Down×3 Right Up×4
+    Right Down Right Up Left Up Left×3 Down Right) → `Solved in 23 moves, 15
+    pushes. Enter: next level` (24 steps passed, screen == E/12-solved.png);
+    u → `moves 22  pushes 14`, Right again → solved line back; Esc from level
+    1 → list selection on 1; tmux `resize-window -x 60 -y 20` → board redraws
+    in place, status at line 1; `--bogus` → `qwenban: unknown flag --bogus`
+    rc 1; `lu!x` → `qwenban: invalid move letter '!' at position 2` rc 1;
+    `sh checks/m2.sh` → `m2: OK (100 levels match the pinned file, LICENSE
+    shipped, README names the source)`; all m1-m8 OK; REFERENCES.md links all
+    answer 200 today.
+  - Fresh clone per README source instructions (`git clone . $(mktemp -d)`):
+    ```
+    $ go build -o qwenban .
+    (no output, rc=0)
+    $ ./qwenban --version
+    qwenban 0.1.0
+    $ ./qwenban --headless --level 1 --moves UUUUdddrUUUURdrUlULLLdR | tail -1
+    solved
+    $ ./qwenban --level 0; echo $?
+    qwenban: level 0 out of range 1-100
+    1
+    ```
+  - Caveat: `checks/m5.sh` is stale — its inline comments sit after `\`
+    continuations, so sh runs them as commands ("expect #####@####: not
+    found") and `openloop play` gets 0 steps yet exits 0 ("m5: OK" vacuously).
+    Pre-existing, outside this increment's scope; the behaviours it meant to
+    prove are covered by m6/m7 plays and my runs above. Not fixed here
+    (never change checks beyond the m8 sync this increment required).
