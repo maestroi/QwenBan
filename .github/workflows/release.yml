@@ -12,6 +12,16 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version: '1.27'
+          cache: true
+      - name: Tag matches the manifest version
+        run: |
+          TAG_VERSION="${GITHUB_REF_NAME#v}"
+          MANIFEST_VERSION=$(sed -n 's/^var version = "\(.*\)"$/\1/p' main.go)
+          if [ "$TAG_VERSION" != "$MANIFEST_VERSION" ]; then
+            echo "tag ${GITHUB_REF_NAME} does not match the manifest version ${MANIFEST_VERSION} in main.go"
+            exit 1
+          fi
+          echo "tag and manifest agree: $MANIFEST_VERSION"
       - name: Build linux/amd64 with the tag's version
         run: |
           VERSION="${GITHUB_REF_NAME#v}"

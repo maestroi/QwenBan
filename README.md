@@ -6,14 +6,23 @@ puzzle to the last. Played over SSH in any terminal.
 
 ## Install
 
-With Go 1.27 or newer:
+Option one — download a binary (linux x86_64). From the repo's
+[Releases](https://github.com/maestroi/QwenBan/releases) page (published when
+a `v*` tag is pushed), download `qwenban-linux-amd64.tar.gz`, then:
+
+```sh
+tar xzf qwenban-linux-amd64.tar.gz
+./qwenban --version
+```
+
+Option two — build from source, with Go 1.27 or newer:
 
 ```sh
 go build -o qwenban .
 ```
 
-That is the whole install: no dependencies beyond the standard library and
-`golang.org/x/term` (raw terminal mode), both resolved by `go build`.
+That is the whole source install: no dependencies beyond the standard library
+and `golang.org/x/term` (raw terminal mode), both resolved by `go build`.
 
 ## Run
 

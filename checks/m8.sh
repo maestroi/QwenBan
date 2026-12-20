@@ -8,16 +8,14 @@ go build -o qwenban . || { echo "m8: build failed"; exit 1; }
 
 ./qwenban --version | grep -q '0\.1\.0' || { echo "m8: --version does not print 0.1.0"; exit 1; }
 
-# CI workflow: push and PR, build/vet/test/gofmt/headless
+# CI workflow: push and PR, ./verify.sh (build/vet/gofmt/test) + headless
 grep -q 'pull_request' .github/workflows/ci.yml || { echo "m8: ci.yml lacks pull_request"; exit 1; }
-grep -q 'go build' .github/workflows/ci.yml || { echo "m8: ci.yml lacks go build"; exit 1; }
-grep -q 'go vet' .github/workflows/ci.yml || { echo "m8: ci.yml lacks go vet"; exit 1; }
-grep -q 'go test' .github/workflows/ci.yml || { echo "m8: ci.yml lacks go test"; exit 1; }
-grep -q 'gofmt -l' .github/workflows/ci.yml || { echo "m8: ci.yml lacks gofmt -l"; exit 1; }
+grep -q './verify.sh' .github/workflows/ci.yml || { echo "m8: ci.yml lacks ./verify.sh"; exit 1; }
 grep -q 'headless' .github/workflows/ci.yml || { echo "m8: ci.yml lacks headless checks"; exit 1; }
 
-# release workflow: v* tag, linux/amd64 build, Release with CHANGELOG notes
+# release workflow: v* tag, tag/manifest agreement, linux/amd64 build, Release with CHANGELOG notes
 grep -q "tags: \['v\*'\]" .github/workflows/release.yml || { echo "m8: release.yml lacks v* tag trigger"; exit 1; }
+grep -q 'main.go' .github/workflows/release.yml || { echo "m8: release.yml lacks tag/manifest version check"; exit 1; }
 grep -q 'GOARCH=amd64' .github/workflows/release.yml || { echo "m8: release.yml lacks linux/amd64 build"; exit 1; }
 grep -q 'gh release create' .github/workflows/release.yml || { echo "m8: release.yml lacks release publish"; exit 1; }
 grep -q 'CHANGELOG.md' .github/workflows/release.yml || { echo "m8: release.yml lacks CHANGELOG notes"; exit 1; }

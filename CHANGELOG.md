@@ -17,5 +17,6 @@ First release: `qwenban`, a terminal Sokoban game in Go.
   bad input gives a one-line error and exit 1.
 - Headless mode `--headless --level N --moves lurd...` prints the final board
   and `solved`/`not solved`, for checks without a terminal.
-- CI on push/PR (build, vet, test, gofmt, headless) and a `v*`-tag release
-  workflow (linux/amd64 binary, CHANGELOG section as notes).
+- CI on push/PR (`./verify.sh`: build, vet, gofmt, tests, plus headless
+  checks) and a `v*`-tag release workflow (tag must match the manifest
+  version, linux/amd64 binary, CHANGELOG section as notes).

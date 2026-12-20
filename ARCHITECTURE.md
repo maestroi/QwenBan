@@ -44,6 +44,7 @@ stdlib only. Logic never imports the UI.
   committed as build output.
 - Checks: `verify.sh` (build/vet/gofmt/test); `checks/m1.sh`..`m8.sh` per
   ACCEPTANCE.md milestones, listed in CHECKS.md; CI
-  `.github/workflows/ci.yml` (push/PR: build, vet, test, gofmt, headless) and
-  `.github/workflows/release.yml` (`v*` tag: linux/amd64 binary, CHANGELOG
+  `.github/workflows/ci.yml` (push/PR: `./verify.sh` plus headless checks,
+  cached Go modules) and `.github/workflows/release.yml` (`v*` tag: tag must
+  match the manifest version in `main.go`, linux/amd64 binary, CHANGELOG
   section as release notes).

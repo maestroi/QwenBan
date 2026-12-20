@@ -8,27 +8,16 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version: '1.27'
-      - name: Build
-        run: go build -o qwenban .
-      - name: Vet
-        run: go vet ./...
-      - name: Test
-        run: go test ./...
-      - name: gofmt
-        run: |
-          bad=$(gofmt -l .)
-          if [ -n "$bad" ]; then
-            echo "unformatted files:"
-            echo "$bad"
-            exit 1
-          fi
+          cache: true
+      - name: Verify (build, vet, gofmt, tests)
+        run: ./verify.sh
       - name: Headless checks
         run: |
           set -e
+          go build -o qwenban .
           # level 1 with the recorded solution ends solved
           ./qwenban --headless --level 1 --moves UUUUdddrUUUURdrUlULLLdR | tail -n1 | grep -qx solved
           # an untouched level is not solved
           ./qwenban --headless --level 50 --moves "" | tail -n1 | grep -qx "not solved"
           # a bad move letter fails with exit 1
           ! ./qwenban --headless --level 1 --moves x
-          ./qwenban --version | grep -q 0.1.0
