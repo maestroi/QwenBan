@@ -170,3 +170,11 @@
   - Solver optimality is not required (non-goal in GOAL.md); solutions are
     push-optimal-ish via A* with an admissible heuristic but not verified
     fewest-moves.
+
+- [ux] First play, fresh tester, blind until after playing (1220-0707): evidence .git/openloop-evidence/ux/1220-0707-First-play-a-fresh-tester/ (01-16 screens).
+  - Played via `openloop play --size 100x40 -- ./qwenban`: no-args list with keys shown and `✓ best 23 moves` from a past session; Down scrolls the 100-level list (selection reached 41, window 23-58); Enter, arrows and W A S D move/push (`moves 4 pushes 2`), `h` marked `H` + `hint: push the box at row 3, column 3 right` after my own moves, u/r/Esc/q all worked, `ended 0`, shell answered after.
+  - CLI: `solve classic.xsb` -> `R` exit 0; hard Boxoban puzzle (fetched hard/000.txt #1) solved in 4ms, 62-move replay ends `solved`; empty file / unclosed level / `--level 101` each one-line error exit 1, no panic; `play` without a TTY says to use --headless; `--version` -> 0.2.0.
+  - `play classic.xsb` in tmux: list titled `qwenban - classic.xsb  levels 1-1`, solved with Right (`Solved in 1 moves, 1 pushes. Enter: next level`), `✓ best 1 moves` on the list and after a full program restart.
+  - Milestones as a player: M1 met, M2 met, M3 met, M4 met (one hard puzzle; fast), M5 met (hint from current position; dead-end message not exercised), M6 met, M7 met, M8 met.
+  - Gaps ranked (none blocks use; none breaks GOAL.md, so no fix items): 1) `./qwenban --help` prints `qwenban: unknown flag --help` exit 1 — a first-timer's first probe, README never mentions --help; 2) `Solved in 1 moves, 1 pushes` no pluralisation.
+  - later: `--help`/`-h` printing the keys table the screen already shows; pluralise moves/pushes; maybe show level count scrolled position on the list.
