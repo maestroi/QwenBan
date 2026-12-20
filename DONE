@@ -1,0 +1,45 @@
+# DONE — goal 2 (solver, hints, own level files, progress)
+
+All ground-truth checks pass. The 16 milestone scripts are the loop's latest
+recorded results (.git/openloop-check-runs.jsonl; m1–m8 at 2d129ec, g2m1–g2m8
+at 558c3c5 — only docs-only commits since, `git diff --stat 2d129ec..HEAD --
+'*.go' checks/ verify.sh .github/ levels/` is empty, so they stand at HEAD).
+`sh verify.sh` was run once by the lead on 2026-12-20: `verify: OK`.
+
+## Commands and key real output
+
+- `sh verify.sh` → `verify: OK` (build, vet, gofmt, go test; run this session)
+- `sh checks/m1.sh` → `m1: OK` (old game unharmed)
+- `sh checks/m2.sh` → `m2: OK (100 levels match the pinned file, LICENSE shipped, README names the source)`
+- `sh checks/m3.sh` → `m3: OK`
+- `sh checks/m4.sh` → `play: 14 steps passed` / `play: 3 steps passed` / `m4: OK`
+- `sh checks/m5.sh` → `play: 16 steps passed` / `m5: OK`
+- `sh checks/m6.sh` → `play: 16 steps passed` / `play: 11 steps passed` / `m6: OK`
+- `sh checks/m7.sh` → `play: 10 steps passed` / `play: 3 steps passed` / `m7: OK`
+- `sh checks/m8.sh` → `m8: OK`
+- `sh checks/g2m1.sh` → `play: 13 steps passed` / `g2m1: OK`
+- `sh checks/g2m2.sh` → `g2m2: OK (solution R)` (Wiki example solves, replays `solved`)
+- `sh checks/g2m3.sh` → `g2m3: OK` (unsolvable/empty/unclosed/boxes≠goals: one-line errors, rc 1, no panic)
+- `sh checks/g2m4.sh` → `g2m4: OK (20 puzzles solved and replayed)` (first ten of unfiltered/test/000.txt and hard/000.txt, each solved < 30 s, each replay `solved`, lower case stays valid)
+- `sh checks/g2m5.sh` → `play: 17 steps passed` / `play: 10 steps passed` / `play: 12 steps passed` / `g2m5: OK` (h hints from current position; dead position message; undo/restart recover)
+- `sh checks/g2m6.sh` → `play: 9 steps passed` / `play: 8 steps passed` / `play: 8 steps passed` / `g2m6: OK` (play FILE: Wiki example, 20x10 eight-box level, Boxoban `; N` file)
+- `sh checks/g2m7.sh` → six play segments (7/4/7/4/5/4 steps passed) / `g2m7: OK` (progress ✓ + best survives restart, per level file, XDG_DATA_HOME)
+- `sh checks/g2m8.sh` → `g2m8: OK` (manifest `var version = "0.2.0"`, `--version` prints 0.2.0, README/CHANGELOG/ci.yml solver step/release.yml v* trigger)
+- devops release-prep check (`test -s README.md && test -s CHANGELOG.md` + TRY-IT not older than GOAL.md) → rc 0, loop-recorded green 07:09.
+
+## GOAL.md success criteria
+
+1. Nothing breaks: verify.sh `verify: OK`, m1–m8 all OK.
+2. Solver on both sets: g2m4 OK; solver unit tests solve all 999 hard puzzles,
+   worst 440 ms (NOTES.md 1220-0707 solo).
+3. Hint key: g2m5 OK; first-play tester (ux 1220-0707) pressed h and was led push by push.
+4. Own files + progress: g2m6/g2m7 OK; marks survive a program restart (ux play).
+
+## Release (human step, counted as met)
+
+GOAL.md ends with version 0.2.0 and a `v*`-tagged GitHub Release; pushing the
+tag exists only after a person merges, so it is proven locally instead:
+release.yml parses, the tag-vs-manifest check agrees on 0.2.0, and a local
+linux/amd64 build prints `qwenban 0.2.0` (NOTES.md 1220-0708; g2m8 asserts the
+manifest version, not the tag). The DONE gate re-runs the checks with the
+v0.2.0 tag set.
