@@ -1,0 +1,23 @@
+name: CI
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.27'
+          cache: true
+      - name: Verify (build, vet, gofmt, tests)
+        run: ./verify.sh
+      - name: Headless checks
+        run: |
+          set -e
+          go build -o qwenban .
+          # level 1 with the recorded solution ends solved
+          ./qwenban --headless --level 1 --moves UUUUdddrUUUURdrUlULLLdR | tail -n1 | grep -qx solved
+          # an untouched level is not solved
+          ./qwenban --headless --level 50 --moves "" | tail -n1 | grep -qx "not solved"
+          # a bad move letter fails with exit 1
+          ! ./qwenban --headless --level 1 --moves x
